@@ -35,6 +35,9 @@ Flight::route('GET /dashboard', function () {
 // Clients
 Flight::route('GET /clients', [$customers, 'index']);
 
+Flight::route('GET /clients/nouveau', [$customers, 'create']);
+Flight::route('POST /clients', [$customers, 'store']);
+
 Flight::route('GET /clients/@id:[0-9]+', [$customers, 'show']);
 
 // Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)

@@ -21,6 +21,7 @@
     };
 ?>
 <h1>Clients (<?= $total ?>)</h1>
+<a href="/clients/nouveau">+ Nouveau client</a>
 
 <form method="GET" action="/clients">
     <input type="search" name="q" value="<?= View::e($search) ?>" placeholder="Rechercher…">

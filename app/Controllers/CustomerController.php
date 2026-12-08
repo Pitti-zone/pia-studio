@@ -6,6 +6,8 @@ use App\Models\Customer;
 use App\Support\Auth;
 use App\Support\View;
 use Flight;
+use App\Support\Csrf;
+use App\Support\Flash;
 
 class CustomerController
 {
@@ -58,6 +60,43 @@ class CustomerController
             'customer' => $customer,
         ]);
     }
+        // GET /clients/nouveau : formulaire vide
+    public function create(): void
+    {
+        Auth::requireLogin();
+
+        View::render('clients/form', [
+            'title' => 'Nouveau client',
+            'customer' => $this->emptyCustomer(),
+            'errors' => [],
+            'action' => '/clients',
+        ]);
+    }
+
+    // POST /clients : enregistre le nouveau client
+    public function store(): void
+    {
+        $user = Auth::requireLogin();
+        Csrf::check();
+
+        $data = $this->input();
+        $errors = $this->validate($data);
+
+        // Erreurs : on réaffiche le formulaire avec les valeurs saisies
+        if ($errors) {
+            View::render('clients/form', [
+                'title' => 'Nouveau client',
+                'customer' => $data,
+                'errors' => $errors,
+                'action' => '/clients',
+            ], 422);
+            return;
+        }
+
+        $id = $this->customers()->create($data, (int) $user['id']);
+        Flash::set('success', 'Client créé avec succès.');
+        Flight::redirect('/clients/' . $id); // POST, redirection, GET : pas de double envoi
+    }
 
         // Cherche le client, ou affiche une page 404 s'il n'existe pas
     private function findOr404(int $id): array
@@ -73,5 +112,58 @@ class CustomerController
         }
 
         return $customer;
+    }
+        // Récupère et nettoie les champs du formulaire
+    private function input(): array
+    {
+        $fields = ['name', 'email', 'phone', 'company', 'address', 'notes'];
+        $data = [];
+        foreach ($fields as $field) {
+            $value = trim((string) ($_POST[$field] ?? ''));
+            // Champ vide => NULL en base (sauf le nom, obligatoire)
+            $data[$field] = ($value === '' && $field !== 'name') ? null : $value;
+        }
+        return $data;
+    }
+
+    // Validation côté serveur. Renvoie [champ => message]
+    private function validate(array $data, ?int $exceptId = null): array
+    {
+        $errors = [];
+
+        if ($data['name'] === '') {
+            $errors['name'] = 'Le nom est obligatoire.';
+        } elseif (mb_strlen($data['name']) > 150) {
+            $errors['name'] = 'Le nom ne doit pas dépasser 150 caractères.';
+        }
+
+        if ($data['email'] !== null) {
+            if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+                $errors['email'] = 'Adresse email invalide.';
+            } elseif ($this->customers()->emailTaken($data['email'], $exceptId)) {
+                $errors['email'] = 'Un autre client utilise déjà cet email.';
+            }
+        }
+
+        if ($data['phone'] !== null && !preg_match('/^\+?[0-9 .\-]{7,20}$/', $data['phone'])) {
+            $errors['phone'] = 'Téléphone invalide (7 à 20 chiffres, espaces, + . -).';
+        }
+
+        if ($data['company'] !== null && mb_strlen($data['company']) > 150) {
+            $errors['company'] = 'Le nom de l’entreprise ne doit pas dépasser 150 caractères.';
+        }
+        if ($data['address'] !== null && mb_strlen($data['address']) > 255) {
+            $errors['address'] = 'L’adresse ne doit pas dépasser 255 caractères.';
+        }
+        if ($data['notes'] !== null && mb_strlen($data['notes']) > 2000) {
+            $errors['notes'] = 'Les notes ne doivent pas dépasser 2000 caractères.';
+        }
+
+        return $errors;
+    }
+
+    private function emptyCustomer(): array
+    {
+        return ['name' => '', 'email' => null, 'phone' => null, 'company' => null, 'address' => null, 'notes' => null];
     }
 }
