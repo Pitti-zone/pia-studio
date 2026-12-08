@@ -35,5 +35,7 @@ Flight::route('GET /dashboard', function () {
 // Clients
 Flight::route('GET /clients', [$customers, 'index']);
 
+Flight::route('GET /clients/@id:[0-9]+', [$customers, 'show']);
+
 // Déconnexion
 Flight::route('GET /logout', [$auth, 'logout']);

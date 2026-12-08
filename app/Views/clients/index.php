@@ -50,7 +50,7 @@
         <tbody>
             <?php foreach ($customers as $c): ?>
                 <tr>
-                    <td><?= View::e($c['name']) ?></td>
+                    <td><a href="/clients/<?= (int) $c['id'] ?>"><?= View::e($c['name']) ?></a></td>
                     <td><?= View::e($c['company']) ?></td>
                     <td><?= View::e($c['email']) ?></td>
                     <td><?= View::e($c['phone']) ?></td>

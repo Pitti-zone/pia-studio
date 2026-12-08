@@ -46,4 +46,16 @@ class CustomerController
             'pages' => $pages,
         ]);
     }
+
+        // GET /clients/@id : fiche d'un client
+    public function show(string $id): void
+    {
+        Auth::requireLogin();
+        $customer = $this->customers()->find((int) $id);
+
+        View::render('clients/show', [
+            'title' => $customer['name'],
+            'customer' => $customer,
+        ]);
+    }
 }
