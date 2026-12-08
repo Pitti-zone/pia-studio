@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Support;
+
+// Tableau des droits : quelle route demande quels rôles.
+// [méthode, motif de l'adresse, rôles autorisés]. null = tout le monde, même non connecté.
+class Access
+{
+    private const ALL = ['user', 'manager', 'administrator'];
+    private const MANAGERS = ['manager', 'administrator'];
+
+    private const RULES = [
+        // Pages publiques
+        ['GET',  '#^/$#',                         null],
+        ['GET',  '#^/login$#',                    null],
+        ['POST', '#^/login$#',                    null],
+        ['GET',  '#^/inscription$#',              null],
+        ['POST', '#^/inscription$#',              null],
+        ['GET',  '#^/logout$#',                   null],
+
+        // Tableau de bord : gestionnaire et administrateur
+        ['GET',  '#^/dashboard$#',                self::MANAGERS],
+
+        // Clients : supprimer = gestionnaire et administrateur
+        ['GET',  '#^/clients/\d+/supprimer$#',    self::MANAGERS],
+        ['POST', '#^/clients/\d+/supprimer$#',    self::MANAGERS],
+
+        // Clients : voir, créer, modifier = tous les connectés
+        ['GET',  '#^/clients(/.*)?$#',            self::ALL],
+        ['POST', '#^/clients(/.*)?$#',            self::ALL],
+    ];
+
+    // Appelé avant chaque requête
+    public static function check(): void
+    {
+        $method = $_SERVER['REQUEST_METHOD'];
+        $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+        foreach (self::RULES as [$ruleMethod, $pattern, $roles]) {
+            if ($ruleMethod === $method && preg_match($pattern, $path)) {
+                if ($roles !== null) {
+                    Auth::requireRole(...$roles);
+                }
+                return;
+            }
+        }
+
+        // Route absente du tableau : on refuse par défaut si personne n'est connecté
+        Auth::requireLogin();
+    }
+}

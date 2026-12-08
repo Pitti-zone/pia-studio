@@ -4,11 +4,18 @@ use App\Controllers\AuthController;
 use App\Controllers\CustomerController;
 use App\Support\Auth;
 use App\Support\View;
-
-
+use App\Support\Access;
 
 $auth = new AuthController();
 $customers = new CustomerController();
+
+
+// Contrôle des droits avant chaque route
+Flight::before('start', function () {
+    Access::check();
+});
+
+
 // Accueil
 Flight::route('GET /', function () {
     header('Location: /login');
