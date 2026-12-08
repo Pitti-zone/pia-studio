@@ -18,6 +18,7 @@ class AuthController
 
     public function login(): void
     {
+        \App\Support\Csrf::check();
         $token = $_POST['csrf_token'] ?? '';
         if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
             $_SESSION['error'] = 'Session expirée, veuillez réessayer.';
