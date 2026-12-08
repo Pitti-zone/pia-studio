@@ -1,9 +1,12 @@
 <?php
 
 use App\Controllers\AuthController;
+use App\Controllers\CustomerController;
+
+
 
 $auth = new AuthController();
-
+$customers = new CustomerController();
 // Accueil
 Flight::route('GET /', function () {
     header('Location: /login');
@@ -28,6 +31,9 @@ Flight::route('GET /dashboard', function () {
     echo '<p>Rôle : ' . htmlspecialchars($user['role'], ENT_QUOTES, 'UTF-8') . '</p>';
     echo '<a href="/logout">Se déconnecter</a>';
 });
+
+// Clients
+Flight::route('GET /clients', [$customers, 'index']);
 
 // Déconnexion
 Flight::route('GET /logout', [$auth, 'logout']);
