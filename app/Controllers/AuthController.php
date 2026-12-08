@@ -2,29 +2,23 @@
 
 namespace App\Controllers;
 
+use App\Support\Csrf;
+
 class AuthController
 {
     public function showLogin(): void
     {
         if (isset($_SESSION['user'])) {
-            header('Location: /dashboard');
+            header('Location: ' . $this->homeFor($_SESSION['user']));
             exit;
-        }
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
         require dirname(__DIR__) . '/Views/login.php';
     }
 
     public function login(): void
     {
-        \App\Support\Csrf::check();
-        $token = $_POST['csrf_token'] ?? '';
-        if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
-            $_SESSION['error'] = 'Session expirée, veuillez réessayer.';
-            header('Location: /login');
-            exit;
-        }
+        Csrf::check();
+
         $email = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
 
@@ -42,7 +36,6 @@ class AuthController
              WHERE email = ?
              LIMIT 1'
         );
-
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
@@ -54,12 +47,11 @@ class AuthController
 
         session_regenerate_id(true);
         unset($_SESSION['csrf_token']);
-
         unset($user['password']);
 
         $_SESSION['user'] = $user;
 
-        header('Location: /dashboard');
+        header('Location: ' . $this->homeFor($user));
         exit;
     }
 
@@ -85,5 +77,11 @@ class AuthController
 
         header('Location: /login');
         exit;
+    }
+
+    // Page d'accueil selon le rôle
+    private function homeFor(array $user): string
+    {
+        return in_array($user['role'], ['manager', 'administrator'], true) ? '/dashboard' : '/clients';
     }
 }

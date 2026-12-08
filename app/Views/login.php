@@ -1,5 +1,6 @@
 <?php
-$error = $_SESSION['error'] ?? null;
+$error = $_SESSION['error'] ?? ($_SESSION['flash']['error'] ?? null);
+unset($_SESSION['flash']);
 unset($_SESSION['error']);
 ?>
 <!DOCTYPE html>

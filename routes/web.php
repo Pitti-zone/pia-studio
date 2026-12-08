@@ -2,6 +2,8 @@
 
 use App\Controllers\AuthController;
 use App\Controllers\CustomerController;
+use App\Support\Auth;
+use App\Support\View;
 
 
 
@@ -19,17 +21,8 @@ Flight::route('POST /login', [$auth, 'login']);
 
 // Tableau de bord
 Flight::route('GET /dashboard', function () {
-    if (!isset($_SESSION['user'])) {
-        header('Location: /login');
-        exit;
-    }
-
-    $user = $_SESSION['user'];
-
-    echo '<h1>Bienvenue sur Pia Studio !</h1>';
-    echo '<p>Bonjour, ' . htmlspecialchars($user['name'], ENT_QUOTES, 'UTF-8') . '</p>';
-    echo '<p>Rôle : ' . htmlspecialchars($user['role'], ENT_QUOTES, 'UTF-8') . '</p>';
-    echo '<a href="/logout">Se déconnecter</a>';
+    $user = Auth::requireRole('manager', 'administrator');
+    View::render('dashboard', ['title' => 'Tableau de bord', 'user' => $user]);
 });
 
 // Clients

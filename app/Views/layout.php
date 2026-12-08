@@ -1,4 +1,7 @@
-<?php use App\Support\View; ?>
+<?php
+use App\Support\Auth;
+use App\Support\View;
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -8,7 +11,9 @@
 <body>
     <?php if ($user): ?>
         <header>
-            <a href="/dashboard">Tableau de bord</a>
+            <?php if (Auth::hasRole('manager', 'administrator')): ?>
+                <a href="/dashboard">Tableau de bord</a>
+            <?php endif; ?>
             <a href="/clients">Clients</a>
             <?= View::e($user['name']) ?> (<?= View::e($user['role']) ?>)
             <a href="/logout">Se déconnecter</a>
