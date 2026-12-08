@@ -14,18 +14,36 @@ class CustomerController
         return new Customer(Flight::db());
     }
 
-    // GET /clients : liste des clients
+     private const PER_PAGE = 10;
+
     public function index(): void
     {
         Auth::requireLogin();
 
-        // Tous les clients triés par nom (la pagination viendra au commit 3)
-        $result = $this->customers()->paginate('', 'name', 'ASC', 1, 1000);
+        // Paramètres lus dans l'adresse : ?q=...&sort=...&dir=...&page=...
+        $search = trim($_GET['q'] ?? '');
+        $sort = array_key_exists($_GET['sort'] ?? '', Customer::SORTABLE) ? $_GET['sort'] : 'name';
+        $direction = strtolower($_GET['dir'] ?? '') === 'desc' ? 'DESC' : 'ASC';
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+
+        $result = $this->customers()->paginate($search, $sort, $direction, $page, self::PER_PAGE);
+        $pages = max(1, (int) ceil($result['total'] / self::PER_PAGE));
+
+        // Page trop grande : on revient à la dernière
+        if ($page > $pages) {
+            $page = $pages;
+            $result = $this->customers()->paginate($search, $sort, $direction, $page, self::PER_PAGE);
+        }
 
         View::render('clients/index', [
             'title' => 'Clients',
             'customers' => $result['items'],
             'total' => $result['total'],
+            'search' => $search,
+            'sort' => $sort,
+            'direction' => $direction,
+            'page' => $page,
+            'pages' => $pages,
         ]);
     }
 }
