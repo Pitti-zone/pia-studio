@@ -18,6 +18,9 @@ $fields = [
 
 <h1><?= View::e($customer['name']) ?></h1>
 <a href="/clients/<?= (int) $customer['id'] ?>/modifier">Modifier</a>
+<?php if ($canDelete): ?>
+    <a href="/clients/<?= (int) $customer['id'] ?>/supprimer">Supprimer</a>
+<?php endif; ?>
 
 <dl>
     <?php foreach ($fields as $label => $value): ?>

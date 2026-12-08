@@ -58,6 +58,7 @@ class CustomerController
         View::render('clients/show', [
             'title' => $customer['name'],
             'customer' => $customer,
+            'canDelete' => Auth::canDelete(),
         ]);
     }
         // GET /clients/nouveau : formulaire vide
@@ -138,6 +139,32 @@ class CustomerController
         Flight::redirect('/clients/' . $customer['id']);
     }
 
+        // GET /clients/@id/supprimer : page de confirmation
+    public function confirmDelete(string $id): void
+    {
+        Auth::requireLogin();
+        $this->requireDeleteRight();
+        $customer = $this->findOr404((int) $id);
+
+        View::render('clients/delete', [
+            'title' => 'Supprimer ' . $customer['name'],
+            'customer' => $customer,
+        ]);
+    }
+
+    // POST /clients/@id/supprimer : suppression logique
+    public function destroy(string $id): void
+    {
+        Auth::requireLogin();
+        Csrf::check();
+        $this->requireDeleteRight();
+        $customer = $this->findOr404((int) $id);
+
+        $this->customers()->softDelete((int) $customer['id']);
+        Flash::set('success', 'Client « ' . $customer['name'] . ' » supprimé.');
+        Flight::redirect('/clients');
+    }
+
         // Cherche le client, ou affiche une page 404 s'il n'existe pas
     private function findOr404(int $id): array
     {
@@ -205,5 +232,14 @@ class CustomerController
     private function emptyCustomer(): array
     {
         return ['name' => '', 'email' => null, 'phone' => null, 'company' => null, 'address' => null, 'notes' => null];
+    }
+
+        // Bloque l'action si le rôle n'a pas le droit de supprimer (403)
+    private function requireDeleteRight(): void
+    {
+        if (!Auth::canDelete()) {
+            View::render('errors/403', ['title' => 'Accès refusé'], 403);
+            exit;
+        }
     }
 }
