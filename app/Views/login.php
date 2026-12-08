@@ -1,9 +1,7 @@
-
 <?php
 $error = $_SESSION['error'] ?? null;
 unset($_SESSION['error']);
 ?>
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -90,6 +88,9 @@ unset($_SESSION['error']);
         <?php endif; ?>
 
         <form action="/login" method="POST">
+            <!-- Jeton CSRF caché : prouve que le formulaire vient de notre page -->
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+
             <label for="email">Adresse email</label>
             <input
                 type="email"

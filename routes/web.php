@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Controllers\AuthController;
@@ -32,12 +31,3 @@ Flight::route('GET /dashboard', function () {
 
 // Déconnexion
 Flight::route('GET /logout', [$auth, 'logout']);
-
-// Test de la base de données
-Flight::route('GET /test-db', function () {
-    $customers = Flight::db()
-        ->query('SELECT * FROM customers')
-        ->fetchAll();
-
-    Flight::json($customers);
-});
