@@ -19,6 +19,9 @@ Flight::route('GET /', function () {
 Flight::route('GET /login', [$auth, 'showLogin']);
 Flight::route('POST /login', [$auth, 'login']);
 
+Flight::route('GET /inscription', [$auth, 'showRegister']);
+Flight::route('POST /inscription', [$auth, 'register']);
+
 // Tableau de bord
 Flight::route('GET /dashboard', function () {
     $user = Auth::requireRole('manager', 'administrator');

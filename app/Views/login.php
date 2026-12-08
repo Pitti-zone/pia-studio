@@ -1,5 +1,6 @@
 <?php
 $error = $_SESSION['error'] ?? ($_SESSION['flash']['error'] ?? null);
+$success = $_SESSION['flash']['success'] ?? null;
 unset($_SESSION['flash']);
 unset($_SESSION['error']);
 ?>
@@ -81,7 +82,9 @@ unset($_SESSION['error']);
     <main class="login">
         <h1>Pia Studio</h1>
         <p>Connectez-vous à votre espace.</p>
-
+        <?php if ($success): ?>
+            <p style="color:#067647"><?= htmlspecialchars($success) ?></p>
+        <?php endif; ?>
         <?php if ($error): ?>
             <div class="error">
                 <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
@@ -111,6 +114,7 @@ unset($_SESSION['error']);
 
             <button type="submit">Se connecter</button>
         </form>
+        <p>Pas encore de compte ? <a href="/inscription">Créer un compte</a></p>
     </main>
 
 </body>
