@@ -1,10 +1,12 @@
-
 <?php
 
 use App\Controllers\AuthController;
+use App\Controllers\CustomerController;
+
+
 
 $auth = new AuthController();
-
+$customers = new CustomerController();
 // Accueil
 Flight::route('GET /', function () {
     header('Location: /login');
@@ -30,14 +32,18 @@ Flight::route('GET /dashboard', function () {
     echo '<a href="/logout">Se déconnecter</a>';
 });
 
+// Clients
+Flight::route('GET /clients', [$customers, 'index']);
+
+Flight::route('GET /clients/nouveau', [$customers, 'create']);
+Flight::route('POST /clients', [$customers, 'store']);
+
+Flight::route('GET /clients/@id:[0-9]+', [$customers, 'show']);
+
+// Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)
+Flight::map('notFound', function () {
+    App\Support\View::render('errors/404', ['title' => 'Introuvable'], 404);
+});
+
 // Déconnexion
 Flight::route('GET /logout', [$auth, 'logout']);
-
-// Test de la base de données
-Flight::route('GET /test-db', function () {
-    $customers = Flight::db()
-        ->query('SELECT * FROM customers')
-        ->fetchAll();
-
-    Flight::json($customers);
-});

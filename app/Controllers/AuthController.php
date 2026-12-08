@@ -10,12 +10,20 @@ class AuthController
             header('Location: /dashboard');
             exit;
         }
-
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
         require dirname(__DIR__) . '/Views/login.php';
     }
 
     public function login(): void
     {
+        $token = $_POST['csrf_token'] ?? '';
+        if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
+            $_SESSION['error'] = 'Session expirée, veuillez réessayer.';
+            header('Location: /login');
+            exit;
+        }
         $email = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
 
@@ -44,6 +52,7 @@ class AuthController
         }
 
         session_regenerate_id(true);
+        unset($_SESSION['csrf_token']);
 
         unset($user['password']);
 
