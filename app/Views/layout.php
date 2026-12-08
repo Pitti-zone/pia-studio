@@ -27,5 +27,6 @@ use App\Support\View;
 
         <?= $content ?>
     </main>
+    <script src="/assets/app.js"›‹/script>
 </body>
 </html>
