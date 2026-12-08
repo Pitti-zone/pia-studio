@@ -17,6 +17,7 @@ $fields = [
 <p><a href="/clients">« Retour à la liste</a></p>
 
 <h1><?= View::e($customer['name']) ?></h1>
+<a href="/clients/<?= (int) $customer['id'] ?>/modifier">Modifier</a>
 
 <dl>
     <?php foreach ($fields as $label => $value): ?>

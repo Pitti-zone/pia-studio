@@ -98,6 +98,46 @@ class CustomerController
         Flight::redirect('/clients/' . $id); // POST, redirection, GET : pas de double envoi
     }
 
+        // GET /clients/@id/modifier : formulaire prérempli
+    public function edit(string $id): void
+    {
+        Auth::requireLogin();
+        $customer = $this->findOr404((int) $id);
+
+        View::render('clients/form', [
+            'title' => 'Modifier ' . $customer['name'],
+            'customer' => $customer,
+            'errors' => [],
+            'action' => '/clients/' . $customer['id'] . '/modifier',
+        ]);
+    }
+
+    // POST /clients/@id/modifier : enregistre les changements
+    public function update(string $id): void
+    {
+        Auth::requireLogin();
+        Csrf::check();
+        $customer = $this->findOr404((int) $id);
+
+        $data = $this->input();
+        // On passe l'id pour que l'email du client lui-même ne compte pas comme « déjà pris »
+        $errors = $this->validate($data, (int) $customer['id']);
+
+        if ($errors) {
+            View::render('clients/form', [
+                'title' => 'Modifier ' . $customer['name'],
+                'customer' => $data + ['id' => $customer['id']],
+                'errors' => $errors,
+                'action' => '/clients/' . $customer['id'] . '/modifier',
+            ], 422);
+            return;
+        }
+
+        $this->customers()->update((int) $customer['id'], $data);
+        Flash::set('success', 'Client modifié avec succès.');
+        Flight::redirect('/clients/' . $customer['id']);
+    }
+
         // Cherche le client, ou affiche une page 404 s'il n'existe pas
     private function findOr404(int $id): array
     {

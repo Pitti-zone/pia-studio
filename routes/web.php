@@ -40,6 +40,9 @@ Flight::route('POST /clients', [$customers, 'store']);
 
 Flight::route('GET /clients/@id:[0-9]+', [$customers, 'show']);
 
+Flight::route('GET /clients/@id:[0-9]+/modifier', [$customers, 'edit']);
+Flight::route('POST /clients/@id:[0-9]+/modifier', [$customers, 'update']);
+
 // Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)
 Flight::map('notFound', function () {
     App\Support\View::render('errors/404', ['title' => 'Introuvable'], 404);
