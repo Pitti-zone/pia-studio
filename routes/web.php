@@ -37,5 +37,10 @@ Flight::route('GET /clients', [$customers, 'index']);
 
 Flight::route('GET /clients/@id:[0-9]+', [$customers, 'show']);
 
+// Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)
+Flight::map('notFound', function () {
+    App\Support\View::render('errors/404', ['title' => 'Introuvable'], 404);
+});
+
 // Déconnexion
 Flight::route('GET /logout', [$auth, 'logout']);

@@ -51,11 +51,27 @@ class CustomerController
     public function show(string $id): void
     {
         Auth::requireLogin();
-        $customer = $this->customers()->find((int) $id);
+        $customer = $this->findOr404((int) $id);
 
         View::render('clients/show', [
             'title' => $customer['name'],
             'customer' => $customer,
         ]);
+    }
+
+        // Cherche le client, ou affiche une page 404 s'il n'existe pas
+    private function findOr404(int $id): array
+    {
+        $customer = $this->customers()->find($id);
+
+        if ($customer === null) {
+            View::render('errors/404', [
+                'title' => 'Introuvable',
+                'message' => 'Ce client n’existe pas ou a été supprimé.',
+            ], 404);
+            exit;
+        }
+
+        return $customer;
     }
 }
