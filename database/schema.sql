@@ -40,12 +40,13 @@ CREATE TABLE IF NOT EXISTS categories (
 -- 4. PRODUITS ET SERVICES
 CREATE TABLE IF NOT EXISTS products (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    category_id INTEGER,
+    category_id INTEGER NOT NULL,
     name TEXT NOT NULL,
     description TEXT,
     type TEXT NOT NULL DEFAULT 'service'
         CHECK (type IN ('product', 'service')),
-    price REAL NOT NULL DEFAULT 0 CHECK (price >= 0),
+    price INTEGER NOT NULL DEFAULT 0 CHECK (price >= 0),
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     is_active INTEGER NOT NULL DEFAULT 1
         CHECK (is_active IN (0, 1)),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -54,32 +55,40 @@ CREATE TABLE IF NOT EXISTS products (
 );
 
 -- 5. COMMANDES
+-- user_id = l'utilisateur qui a créé la commande (son « propriétaire »).
+-- Statuts du sujet : draft (brouillon), validated, delivered, cancelled.
+-- total en INTEGER (Ariary) : recalculé par l'application à chaque changement de lignes.
+-- ON DELETE RESTRICT sur le client : on ne peut pas effacer un client qui a des commandes.
 CREATE TABLE IF NOT EXISTS orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     customer_id INTEGER NOT NULL,
     user_id INTEGER,
     order_number TEXT NOT NULL UNIQUE,
-    status TEXT NOT NULL DEFAULT 'pending'
-        CHECK (status IN ('pending', 'in_progress', 'completed', 'cancelled')),
-    total REAL NOT NULL DEFAULT 0 CHECK (total >= 0),
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'validated', 'delivered', 'cancelled')),
+    total INTEGER NOT NULL DEFAULT 0 CHECK (total >= 0),
     notes TEXT,
     order_date DATETIME DEFAULT CURRENT_TIMESTAMP,
     due_date DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (customer_id) REFERENCES customers(id),
+    FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- 6. LIGNES DE COMMANDES
+-- unit_price = prix du produit COPIÉ au moment de la commande :
+-- si le prix du produit change plus tard, les anciennes commandes ne bougent pas.
+-- description copiée aussi, pour garder le nom même si le produit est renommé.
+-- subtotal = quantity * unit_price, vérifié par la base.
 CREATE TABLE IF NOT EXISTS order_lines (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     order_id INTEGER NOT NULL,
     product_id INTEGER,
     description TEXT NOT NULL,
     quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
-    unit_price REAL NOT NULL CHECK (unit_price >= 0),
-    subtotal REAL NOT NULL CHECK (subtotal >= 0),
+    unit_price INTEGER NOT NULL CHECK (unit_price >= 0),
+    subtotal INTEGER NOT NULL CHECK (subtotal = quantity * unit_price),
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
 );
@@ -91,3 +100,6 @@ CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_order_lines_order ON order_lines(order_id);
+
+CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(order_date);
