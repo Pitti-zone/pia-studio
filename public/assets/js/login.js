@@ -103,33 +103,21 @@
   }
 
   /* ---------- Envoi (simulé) ---------- */
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-
+    form.addEventListener('submit', (e) => {
     touched.add('email');
     touched.add('password');
     const okEmail = validateField(email);
     const okPassword = validateField(password);
 
+    // Erreur : on bloque l'envoi. Sinon le formulaire part vers POST /login.
     if (!okEmail || !okPassword) {
+      e.preventDefault();
       (okEmail ? password : email).focus();
       shake();
       return;
     }
 
-    submitBtn.classList.add('is-loading');
-    submitBtn.setAttribute('aria-busy', 'true');
-
-    // Maquette : on simule la réponse du serveur.
-    // Sous Flight : remplacer par un fetch(form.action, { method: 'POST', ... }).
-    setTimeout(() => {
-      persistEmail();
-      submitBtn.classList.remove('is-loading');
-      submitBtn.classList.add('is-success');
-      submitBtn.removeAttribute('aria-busy');
-      toast('Connexion réussie. Bienvenue chez Pia Studio !');
-      setTimeout(() => { window.location.href = 'clients.php'; }, 1200);
-    }, 1300);
+    persistEmail();
   });
 
   /* ---------- Connexions sociales ---------- */
