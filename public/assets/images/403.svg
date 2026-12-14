@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 500" fill="none" role="img" aria-label="Erreur 403 : accès refusé">
+  <defs>
+    <path id="d4" d="M205 400 L205 100 L80 318 L262 318"/>
+    <path id="d3" d="M515 128 C555 92 645 92 645 165 C645 212 600 230 565 232 C622 234 660 262 655 322 C650 398 560 418 505 372"/>
+    <path id="shackle" d="M312 232 V178 a38 38 0 0 1 76 0 V232"/>
+  </defs>
+
+  <!-- Chiffres : contour orange + remplissage crème -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <use href="#d4" stroke="#ff7100" stroke-width="46" transform="translate(-22 0)"/>
+    <use href="#d4" stroke="#fef5bd" stroke-width="43" transform="translate(-22 0)"/>
+    <use href="#d3" stroke="#ff7100" stroke-width="46"/>
+    <use href="#d3" stroke="#fef5bd" stroke-width="43"/>
+  </g>
+
+  <!-- Cadenas -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" dur="4s" repeatCount="indefinite"
+      values="0 350 300; 0 350 300; -7 350 300; 6 350 300; -4 350 300; 2 350 300; 0 350 300"
+      keyTimes="0; .6; .68; .76; .84; .92; 1"/>
+    <g stroke-linecap="round">
+      <use href="#shackle" stroke="#ff7100" stroke-width="20"/>
+      <use href="#shackle" stroke="#fef5bd" stroke-width="17"/>
+    </g>
+    <rect x="282" y="228" width="136" height="118" rx="26" fill="#fef5bd" stroke="#ff7100" stroke-width="1.5"/>
+    <rect x="296" y="242" width="108" height="90" rx="18" stroke="#ff7100" stroke-width="1.2" stroke-dasharray="4 6"/>
+    <circle cx="350" cy="278" r="13" fill="#ff7100"/>
+    <path d="M344 284 L340 312 H360 L356 284 Z" fill="#ff7100"/>
+  </g>
+
+  <!-- Clé qui flotte -->
+  <g>
+    <animateTransform attributeName="transform" type="translate" dur="5s" repeatCount="indefinite" calcMode="spline"
+      values="0 0; 0 -12; 0 0" keyTimes="0; .5; 1" keySplines=".45 0 .55 1; .45 0 .55 1"/>
+    <g transform="rotate(-28 470 110)">
+      <circle cx="430" cy="110" r="22" fill="#fef5bd" stroke="#ff7100" stroke-width="1.5"/>
+      <circle cx="430" cy="110" r="8" fill="#fff" stroke="#ff7100" stroke-width="1.2"/>
+      <path d="M452 104 H520 V116 H508 V128 H496 V116 H452 Z" fill="#ff7100"/>
+    </g>
+  </g>
+
+  <!-- Étincelles -->
+  <g stroke="#ff7100" stroke-width="1.6" stroke-linecap="round">
+    <g><animate attributeName="opacity" values="0;1;0" dur="2.4s" repeatCount="indefinite"/>
+      <path d="M258 170 l-14 -10 M262 152 l-6 -16 M276 146 l2 -16"/></g>
+    <g><animate attributeName="opacity" values="0;1;0" dur="2.4s" begin="1.2s" repeatCount="indefinite"/>
+      <path d="M440 178 l14 -10 M436 160 l6 -16"/></g>
+  </g>
+
+  <!-- Sol -->
+  <g stroke="#ff7100" stroke-width="1.2" stroke-linecap="round">
+    <path d="M150 457 H190 M205 457 H520 M535 457 H548"/>
+  </g>
+</svg>
