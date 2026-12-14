@@ -64,38 +64,32 @@ $pending = $stats['pending'];
   </article>
 </section>
 
-<section class="panel reveal" style="--d:.12s">
-  <form class="filters" method="GET" action="/commandes" role="search">
-    <label class="search search--sm glow filters__search">
-      <svg class="icon"><use href="#i-search"/></svg>
-      <input type="search" name="q" value="<?= View::e($search) ?>"
-             placeholder="Numéro ou client…" aria-label="Rechercher une commande" data-auto-search>
-    </label>
+<form method="GET" action="/commandes">
+    <input type="search" name="q" value="<?= View::e($search) ?>"
+           placeholder="Numéro ou client…" aria-label="Rechercher une commande" data-auto-search>
 
-    <div class="date-range glow">
-      <svg class="icon"><use href="#i-calendar"/></svg>
-      <label class="sr-only" for="from">Du</label>
-      <input type="date" id="from" name="from" value="<?= View::e($from) ?>" data-auto-submit>
-      <span aria-hidden="true">→</span>
-      <label class="sr-only" for="to">au</label>
-      <input type="date" id="to" name="to" value="<?= View::e($to) ?>" data-auto-submit>
-    </div>
+    <label for="status">Statut</label>
+    <select id="status" name="status" data-auto-submit>
+        <option value="">Tous</option>
+        <option value="pending" <?= $status === 'pending' ? 'selected' : '' ?>>En attente (brouillons et validées)</option>
+        <?php foreach (Order::STATUSES as $value => $label): ?>
+            <option value="<?= View::e($value) ?>" <?= $status === $value ? 'selected' : '' ?>><?= View::e($label) ?></option>
+        <?php endforeach; ?>
+    </select>
 
-    <input type="hidden" name="status" value="<?= View::e($status) ?>">
+    <label for="from">Du</label>
+    <input type="date" id="from" name="from" value="<?= View::e($from) ?>" data-auto-submit>
+    <label for="to">au</label>
+    <input type="date" id="to" name="to" value="<?= View::e($to) ?>" data-auto-submit>
     <input type="hidden" name="sort" value="<?= View::e($sort) ?>">
     <input type="hidden" name="dir" value="<?= View::e(strtolower($direction)) ?>">
-    <button class="btn-ghost btn-ghost--sm glow" type="submit">Rechercher</button>
+    <button type="submit">Rechercher</button>
     <?php if ($hasFilters): ?>
-      <a class="link filters__reset" href="/commandes"><svg class="icon"><use href="#i-x"/></svg> Effacer les filtres</a>
+        <a href="/commandes">Effacer les filtres</a>
     <?php endif; ?>
-  </form>
+</form>
 
-  <nav class="chips filters__chips" aria-label="Filtrer par statut">
-    <a class="chip<?= $status === '' ? ' is-active' : '' ?>" href="<?= View::e($url(['status' => '', 'page' => 1])) ?>"<?= $status === '' ? ' aria-current="true"' : '' ?>>Tous</a>
-    <?php foreach (Order::STATUSES as $value => $label): ?>
-      <a class="chip<?= $status === $value ? ' is-active' : '' ?>" href="<?= View::e($url(['status' => $value, 'page' => 1])) ?>"<?= $status === $value ? ' aria-current="true"' : '' ?>><?= View::e($label) ?></a>
-    <?php endforeach; ?>
-  </nav>
+<section class="panel reveal" style="--d:.12s">
   <?php if (!$orders): ?>
     <div class="empty">
       <span class="empty__icon"><svg class="icon"><use href="#i-receipt"/></svg></span>
@@ -141,5 +135,15 @@ $pending = $stats['pending'];
     </div>
 
     <?php if ($pages > 1): ?>
-      <footer class="pagination">
-        <span class="pagination__info">Page <?= $page ?> sur <?= $pages ?></span>
+      <nav>
+        <?php if ($page > 1): ?>
+          <a href="<?= View::e($url(['page' => $page - 1])) ?>">« Précédent</a>
+        <?php endif; ?>
+        Page <?= $page ?> sur <?= $pages ?>
+        <?php if ($page < $pages): ?>
+          <a href="<?= View::e($url(['page' => $page + 1])) ?>">Suivant »</a>
+        <?php endif; ?>
+      </nav>
+    <?php endif; ?>
+  <?php endif; ?>
+</section>

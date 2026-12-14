@@ -19,13 +19,18 @@ $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
   <?php endif; ?>
 </section>
 
+<form method="GET" action="/produits">
+    <label for="categorie">Catégorie</label>
+    <select id="categorie" name="categorie" data-auto-submit>
+        <option value="">Toutes</option>
+        <?php foreach ($categories as $c): ?>
+            <option value="<?= (int) $c['id'] ?>" <?= $category === (int) $c['id'] ? 'selected' : '' ?>><?= View::e($c['name']) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <button type="submit">Filtrer</button>
+</form>
+
 <section class="panel reveal" style="--d:.08s">
-      <nav class="chips filters__chips" aria-label="Filtrer par catégorie">
-    <a class="chip<?= $category === null ? ' is-active' : '' ?>" href="/produits"<?= $category === null ? ' aria-current="true"' : '' ?>>Toutes</a>
-    <?php foreach ($categories as $c): ?>
-      <a class="chip<?= $category === (int) $c['id'] ? ' is-active' : '' ?>" href="/produits?categorie=<?= (int) $c['id'] ?>"<?= $category === (int) $c['id'] ? ' aria-current="true"' : '' ?>><?= View::e($c['name']) ?></a>
-    <?php endforeach; ?>
-  </nav>
   <?php if (!$products): ?>
     <div class="empty">
       <span class="empty__icon"><svg class="icon"><use href="#i-briefcase"/></svg></span>
