@@ -7,7 +7,7 @@ $error = fn (string $field): string => isset($errors[$field])
     ? '<p style="color:#b42318">' . View::e($errors[$field]) . '</p>'
     : '';
 ?>
-<p><a href="/commandes">« Retour à la liste</a></p>
+<p><a href="<?= View::e(\App\Support\BackUrl::get('/commandes')) ?>">« Retour à la liste</a></p>
 
 <h1>Nouvelle commande</h1>
 

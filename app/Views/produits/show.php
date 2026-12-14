@@ -16,7 +16,7 @@ $fields = [
     'Modifié le' => $date($product['updated_at']),
 ];
 ?>
-<p><a href="/produits">« Retour à la liste</a></p>
+<p><a href="<?= View::e(\App\Support\BackUrl::get('/produits')) ?>">« Retour à la liste</a></p>
 
 <h1><?= View::e($product['name']) ?></h1>
 <?php if ($canWrite): ?><a href="/produits/<?= (int) $product['id'] ?>/modifier">Modifier</a><?php endif; ?>

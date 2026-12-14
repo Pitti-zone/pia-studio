@@ -23,35 +23,95 @@ class Order
         'cancelled' => [],
     ];
 
-    // Texte du bouton pour passer à ce statut
     public const ACTIONS = [
         'validated' => 'Valider la commande',
         'delivered' => 'Marquer comme livrée',
-        
+    ];
+
     // Statuts depuis lesquels le gestionnaire peut annuler
     public const CANCELLABLE = ['draft', 'validated'];
-    ];
+
 
 
     public function __construct(private PDO $db) {}
 
-     // Commandes avec le nom du client et de l'auteur (plus récentes d'abord).
-    // $userId donné : seulement les commandes de cet utilisateur.
-    public function all(?int $userId = null): array
-    {
-        $where = $userId === null ? '' : 'WHERE o.user_id = :user';
+    // Colonnes triables : clé dans l'adresse => colonne SQL (liste blanche contre l'injection)
+    public const SORTABLE = [
+        'number' => 'o.order_number',
+        'date' => 'o.order_date',
+        'customer' => 'c.name',
+        'status' => 'o.status',
+        'total' => 'o.total',
+    ];
 
+    // Liste paginée et triée côté serveur, sur TOUTES les commandes (pas seulement la page affichée).
+    // $filters['user_id'] : seulement les commandes de cet utilisateur.
+    public function paginate(array $filters, string $sort, string $direction, int $page, int $perPage): array
+    {
+        $params = [];
+        $where = $this->where($filters, $params);
+        $from = 'FROM orders o
+                 JOIN customers c ON c.id = o.customer_id
+                 LEFT JOIN users u ON u.id = o.user_id';
+
+        $count = $this->db->prepare("SELECT COUNT(*) $from $where");
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        // $sort et $direction sont vérifiés par le contrôleur
+        $column = self::SORTABLE[$sort];
         $stmt = $this->db->prepare(
             "SELECT o.id, o.order_number, o.status, o.total, o.order_date,
                     c.name AS customer_name, u.name AS user_name
-             FROM orders o
-             JOIN customers c ON c.id = o.customer_id
-             LEFT JOIN users u ON u.id = o.user_id
+             $from
              $where
-             ORDER BY o.order_date DESC, o.id DESC"
+             ORDER BY $column $direction, o.id $direction
+             LIMIT :limit OFFSET :offset"
         );
-        $stmt->execute($userId === null ? [] : ['user' => $userId]);
-        return $stmt->fetchAll();
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->bindValue('limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue('offset', ($page - 1) * $perPage, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return ['items' => $stmt->fetchAll(), 'total' => $total];
+    }
+
+    // Construit le WHERE à partir des filtres (les valeurs passent par des paramètres)
+    private function where(array $filters, array &$params): string
+    {
+        $conditions = [];
+
+        if (!empty($filters['user_id'])) {
+            $conditions[] = 'o.user_id = :user';
+            $params['user'] = $filters['user_id'];
+        }
+        
+        // Recherche textuelle : numéro de commande ou nom du client
+        if (($filters['q'] ?? '') !== '') {
+            $conditions[] = '(o.order_number LIKE :q OR c.name LIKE :q)';
+            $params['q'] = '%' . $filters['q'] . '%';
+        }
+
+        
+        // Filtre par statut
+        if (($filters['status'] ?? '') !== '') {
+            $conditions[] = 'o.status = :status';
+            $params['status'] = $filters['status'];
+        }
+
+        // Filtre par période (dates au format AAAA-MM-JJ, bornes incluses)
+        if (($filters['from'] ?? '') !== '') {
+            $conditions[] = 'date(o.order_date) >= :from';
+            $params['from'] = $filters['from'];
+        }
+        if (($filters['to'] ?? '') !== '') {
+            $conditions[] = 'date(o.order_date) <= :to';
+            $params['to'] = $filters['to'];
+        }
+
+        return $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
     }
 
     // Une commande avec son client et son auteur, ou null

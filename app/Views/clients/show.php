@@ -14,7 +14,7 @@ $fields = [
     'Modifié le' => $date($customer['updated_at']),
 ];
 ?>
-<p><a href="/clients">« Retour à la liste</a></p>
+<p><a href="<?= View::e(\App\Support\BackUrl::get('/clients')) ?>">« Retour à la liste</a></p>
 
 <h1><?= View::e($customer['name']) ?></h1>
 <a href="/clients/<?= (int) $customer['id'] ?>/modifier">Modifier</a>
