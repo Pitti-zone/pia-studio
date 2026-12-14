@@ -41,6 +41,9 @@ $isActive = fn (string $prefix): string => str_starts_with($path, $prefix) ? ' i
             <nav class="nav">
                 <p class="nav__title">Studio</p>
                 <ul>
+                    <?php if (Auth::hasRole('administrator')): ?>
+                    <li><a href="/admin/journal" class="nav__link glow<?= $isActive('/admin') ?>"><svg class="icon"><use href="#i-lock"/></svg><span>Journal</span></a></li>
+                    <?php endif; ?>
                     <?php if (Auth::hasRole('manager', 'administrator')): ?>
                     <li><a href="/dashboard" class="nav__link glow<?= $isActive('/dashboard') ?>"><svg class="icon"><use href="#i-grid"/></svg><span>Tableau de bord</span></a></li>
                     <?php endif; ?>

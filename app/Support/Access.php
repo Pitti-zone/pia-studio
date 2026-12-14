@@ -22,6 +22,9 @@ class Access
         ['GET',  '#^/reinitialiser/[a-f0-9]{64}$#', null],
         ['POST', '#^/reinitialiser/[a-f0-9]{64}$#', null],
 
+                // Journal : administrateur seulement
+        ['GET',  '#^/admin(/.*)?$#',              ['administrator']],
+        
         // Tableau de bord : gestionnaire et administrateur
         ['GET',  '#^/dashboard$#',                self::MANAGERS],
 

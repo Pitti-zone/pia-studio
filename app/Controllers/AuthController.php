@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Support\Csrf;
+use App\Support\Audit;
 use App\Support\Flash;
 use App\Support\View;
 
@@ -30,7 +31,7 @@ class AuthController
             exit;
         }
 
-        $db = require dirname(__DIR__, 2) . '/config/database.php';
+        $db = \Flight::db(); // même connexion que le reste de l'application
 
         $stmt = $db->prepare(
             'SELECT id, name, email, password, role
@@ -42,6 +43,9 @@ class AuthController
         $user = $stmt->fetch();
 
         if (!$user || !password_verify($password, $user['password'])) {
+
+            // Journal : connexion échouée (on note l'adresse tentée, jamais le mot de passe)
+            Audit::log('login.failed', 'user', $user['id'] ?? null, ['email' => $email]);
             $_SESSION['error'] = 'Email ou mot de passe incorrect.';
             header('Location: /login');
             exit;
@@ -52,6 +56,7 @@ class AuthController
         unset($user['password']);
 
         $_SESSION['user'] = $user;
+        Audit::log('login.success', 'user', (int) $user['id']);
 
         header('Location: ' . $this->homeFor($user));
         exit;
