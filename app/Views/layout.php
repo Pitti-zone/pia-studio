@@ -16,6 +16,7 @@ use App\Support\View;
             <?php endif; ?>
             <a href="/clients">Clients</a>
             <a href="/produits">Produits</a>
+            <a href="/commandes">Commandes</a>
             <?= View::e($user['name']) ?> (<?= View::e($user['role']) ?>)
             <a href="/logout">Se déconnecter</a>
         </header>

@@ -37,6 +37,9 @@ class Access
 
         // Produits : lecture pour tous les connectés
         ['GET',  '#^/produits(/.*)?$#',           self::ALL],
+
+                // Commandes : lecture pour tous les connectés
+        ['GET',  '#^/commandes(/.*)?$#',          self::ALL],
     ];
 
     // Appelé avant chaque requête
