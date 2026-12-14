@@ -103,3 +103,22 @@ CREATE INDEX IF NOT EXISTS idx_order_lines_order ON order_lines(order_id);
 
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(order_date);
+
+
+
+-- 7. RÉINITIALISATION DU MOT DE PASSE
+-- Une ligne par demande (même pour une adresse inconnue : sert à limiter les demandes).
+-- token_hash = SHA-256 du jeton envoyé par e-mail : le jeton lui-même n'est jamais stocké.
+-- Dates en UTC (CURRENT_TIMESTAMP), comme le reste de la base.
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    user_id INTEGER,
+    token_hash TEXT UNIQUE,
+    ip TEXT,
+    expires_at DATETIME,
+    used_at DATETIME,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_password_resets_email ON password_resets(email, created_at);

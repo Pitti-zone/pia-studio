@@ -143,3 +143,18 @@ $pending = count(array_filter($orders, fn ($o) => in_array($o['status'], ['draft
     <?php if ($pages > 1): ?>
       <footer class="pagination">
         <span class="pagination__info">Page <?= $page ?> sur <?= $pages ?></span>
+        <nav class="pagination__pages" aria-label="Pagination">
+          <?php if ($page > 1): ?>
+            <a class="btn-icon btn-icon--sm" href="<?= View::e($url(['page' => $page - 1])) ?>" aria-label="Page précédente"><svg class="icon"><use href="#i-chevron-left"/></svg></a>
+          <?php endif; ?>
+          <?php for ($p = max(1, $page - 2); $p <= min($pages, $page + 2); $p++): ?>
+            <a class="pagination__page<?= $p === $page ? ' is-active' : '' ?>" href="<?= View::e($url(['page' => $p])) ?>"<?= $p === $page ? ' aria-current="page"' : '' ?>><?= $p ?></a>
+          <?php endfor; ?>
+          <?php if ($page < $pages): ?>
+            <a class="btn-icon btn-icon--sm" href="<?= View::e($url(['page' => $page + 1])) ?>" aria-label="Page suivante"><svg class="icon"><use href="#i-chevron-right"/></svg></a>
+          <?php endif; ?>
+        </nav>
+      </footer>
+    <?php endif; ?>
+  <?php endif; ?>
+</section>
