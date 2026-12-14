@@ -19,6 +19,7 @@ $fields = [
 <p><a href="/produits">« Retour à la liste</a></p>
 
 <h1><?= View::e($product['name']) ?></h1>
+<a href="/produits/<?= (int) $product['id'] ?>/modifier">Modifier</a>
 
 <dl>
     <?php foreach ($fields as $label => $value): ?>

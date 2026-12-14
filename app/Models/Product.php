@@ -32,4 +32,42 @@ class Product
         $stmt->execute([$id]);
         return $stmt->fetch() ?: null;
     }
+
+        // Catégories pour la liste déroulante du formulaire
+    public function categories(): array
+    {
+        return $this->db->query(
+            'SELECT id, name FROM categories ORDER BY name COLLATE NOCASE'
+        )->fetchAll();
+    }
+
+    // Vrai si la catégorie existe
+    public function categoryExists(int $id): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM categories WHERE id = ?');
+        $stmt->execute([$id]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public function create(array $data): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO products (category_id, name, description, type, price, stock, is_active)
+             VALUES (:category_id, :name, :description, :type, :price, :stock, :is_active)'
+        );
+        $stmt->execute($data);
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, array $data): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE products
+             SET category_id = :category_id, name = :name, description = :description,
+                 type = :type, price = :price, stock = :stock, is_active = :is_active,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
+        );
+        $stmt->execute($data + ['id' => $id]);
+    }
 }

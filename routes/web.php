@@ -53,7 +53,14 @@ Flight::route('POST /clients/@id:[0-9]+/supprimer', [$customers, 'destroy']);
 
 // Produits
 Flight::route('GET /produits', [$products, 'index']);
+
+Flight::route('GET /produits/nouveau', [$products, 'create']);
+Flight::route('POST /produits', [$products, 'store']);
+
 Flight::route('GET /produits/@id:[0-9]+', [$products, 'show']);
+
+Flight::route('GET /produits/@id:[0-9]+/modifier', [$products, 'edit']);
+Flight::route('POST /produits/@id:[0-9]+/modifier', [$products, 'update']);
 
 // Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)
 Flight::map('notFound', function () {
