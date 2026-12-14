@@ -14,6 +14,12 @@ $pending = count(array_filter($orders, fn ($o) => in_array($o['status'], ['draft
     <p class="page-header__eyebrow"><svg class="icon"><use href="#i-receipt"/></svg> Ventes</p>
     <h1 class="page-header__title">Commandes <span><?= count($orders) ?></span></h1>
   </div>
+  <div class="page-header__actions">
+    <a class="btn-primary btn-primary--auto glow" href="/commandes/nouveau">
+      <span>Nouvelle commande</span>
+      <span class="btn-primary__icon"><svg class="icon"><use href="#i-plus"/></svg></span>
+    </a>
+  </div>
 </section>
 
 <section class="stats stats--3 reveal" style="--d:.06s" aria-label="Chiffres clés">
