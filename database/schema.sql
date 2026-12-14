@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS products (
         CHECK (is_active IN (0, 1)),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+    deleted_at DATETIME,  -- suppression logique : NULL = actif, sinon date de suppression
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
 );
 
 -- 5. COMMANDES
@@ -72,6 +73,7 @@ CREATE TABLE IF NOT EXISTS orders (
     due_date DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME,  -- suppression logique : NULL = active, sinon date de suppression
     FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
@@ -140,3 +142,5 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action, created_at);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_products_deleted ON products(deleted_at);
+CREATE INDEX IF NOT EXISTS idx_orders_deleted ON orders(deleted_at);

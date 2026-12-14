@@ -27,10 +27,9 @@ $sortLink = function (string $column, string $label) use ($url, $sort, $directio
 
 $hasFilters = $search !== '' || $status !== '' || $from !== '' || $to !== '';
 
-// Chiffres calculés à partir de la liste affichée
-$active = array_filter($orders, fn ($o) => $o['status'] !== 'cancelled');
-$revenue = array_sum(array_column($active, 'total'));
-$pending = count(array_filter($orders, fn ($o) => in_array($o['status'], ['draft', 'validated'], true)));
+// Chiffres clés : calculés en SQL sur toutes les commandes filtrées (voir Order::stats)
+$revenue = $stats['revenue'];
+$pending = $stats['pending'];
 ?>
 <section class="page-header reveal">
   <div>
@@ -49,7 +48,7 @@ $pending = count(array_filter($orders, fn ($o) => in_array($o['status'], ['draft
   <article class="stat stat--featured glow">
     <span class="stat__label">Chiffre d'affaires</span>
     <strong class="stat__value money"><?= $money($revenue) ?></strong>
-    <span class="stat__trend">hors commandes annulées</span>
+    <span class="stat__trend">commandes validées et livrées</span>
   </article>
   <article class="stat glow">
     <span class="stat__icon"><svg class="icon"><use href="#i-calendar"/></svg></span>
@@ -60,7 +59,7 @@ $pending = count(array_filter($orders, fn ($o) => in_array($o['status'], ['draft
   <article class="stat glow">
     <span class="stat__icon stat__icon--orange"><svg class="icon"><use href="#i-check"/></svg></span>
     <span class="stat__label">Livrées</span>
-    <strong class="stat__value"><?= count(array_filter($orders, fn ($o) => $o['status'] === 'delivered')) ?></strong>
+    <strong class="stat__value"><?= (int) $stats['delivered'] ?></strong>
     <span class="stat__meta">au total</span>
   </article>
 </section>
@@ -105,6 +104,7 @@ $pending = count(array_filter($orders, fn ($o) => in_array($o['status'], ['draft
         <p><a class="link" href="/commandes">Voir toutes les commandes</a></p>
       <?php else: ?>
         <strong>Aucune commande pour le moment.</strong>
+        <p><a class="link" href="/commandes/nouveau">Créer la première commande</a></p>
       <?php endif; ?>
     </div>
   <?php else: ?>

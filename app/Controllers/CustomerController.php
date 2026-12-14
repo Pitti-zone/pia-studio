@@ -9,6 +9,7 @@ use App\Support\View;
 use Flight;
 use App\Support\Csrf;
 use App\Support\Flash;
+use App\Support\FormToken;
 
 class CustomerController
 {
@@ -39,9 +40,8 @@ class CustomerController
         }
 
 
-        BackUrl::remember('/commandes');   // dans OrderController
-        BackUrl::remember('/produits');    // dans ProductController
-        BackUrl::remember('/clients');     // dans CustomerController
+        // Retient l'adresse de la liste pour le lien « Retour à la liste »
+        BackUrl::remember('/clients');
 
         View::render('clients/index', [
             'title' => 'Clients',
@@ -85,6 +85,14 @@ class CustomerController
     {
         $user = Auth::requireLogin();
         Csrf::check();
+
+        
+        // Double envoi : ce formulaire a déjà été traité
+        if (!FormToken::consume()) {
+            Flash::set('error', 'Ce formulaire a déjà été envoyé.');
+            Flight::redirect('/clients');
+            return;
+        }
 
         $data = $this->input();
         $errors = $this->validate($data);

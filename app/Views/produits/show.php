@@ -27,6 +27,9 @@ $fields = [
   </div>
   <?php if ($canWrite): ?>
   <div class="page-header__actions">
+    <a class="btn-ghost btn-ghost--danger glow" href="/produits/<?= (int) $product['id'] ?>/supprimer">
+      <svg class="icon"><use href="#i-trash"/></svg> Supprimer
+    </a>
     <a class="btn-primary btn-primary--auto glow" href="/produits/<?= (int) $product['id'] ?>/modifier">
       <span>Modifier</span>
       <span class="btn-primary__icon"><svg class="icon"><use href="#i-edit"/></svg></span>

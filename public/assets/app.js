@@ -54,3 +54,95 @@ document.querySelectorAll('[data-auto-submit]').forEach(function (field) {
         field.form.submit();
     });
 });
+
+// Validation côté client (formulaires marqués data-validate).
+// Elle reprend les règles du serveur (required, maxlength, min, max, pattern…)
+// pour prévenir plus tôt. Le serveur revérifie TOUT de toute façon.
+(function () {
+    function messageFor(el) {
+        var v = el.validity;
+        if (v.valueMissing) return 'Ce champ est obligatoire.';
+        if (el.dataset.error && (v.patternMismatch || v.typeMismatch)) return el.dataset.error;
+        if (v.typeMismatch && el.type === 'email') return 'Adresse email invalide.';
+        if (v.tooShort) return 'Au moins ' + el.minLength + ' caractères.';
+        if (v.tooLong) return 'Au maximum ' + el.maxLength + ' caractères.';
+        if (v.badInput || v.stepMismatch) return 'Nombre entier attendu.';
+        if (v.rangeUnderflow) return 'La valeur minimale est ' + el.min + '.';
+        if (v.rangeOverflow) return 'La valeur maximale est ' + el.max + '.';
+        if (v.customError) return el.validationMessage;
+        return 'Valeur invalide.';
+    }
+
+    // Affiche (ou efface) l'erreur dans le bloc .field du design
+    function showError(el, message) {
+        var field = el.closest('.field');
+        var text = field && field.querySelector('.field__error-text');
+        if (field) field.classList.toggle('is-invalid', message !== '');
+        if (text) text.textContent = message;
+        el.setAttribute('aria-invalid', message ? 'true' : 'false');
+        return Boolean(field && text);
+    }
+
+    // Message général en haut du formulaire (erreurs sans emplacement dédié)
+    function showSummary(form, message) {
+        var box = form.querySelector('[data-client-summary]');
+        if (!message) { if (box) box.remove(); return; }
+        if (!box) {
+            box = document.createElement('p');
+            box.className = 'alert alert--error';
+            box.setAttribute('role', 'alert');
+            box.setAttribute('data-client-summary', '');
+            form.prepend(box);
+        }
+        box.textContent = message;
+    }
+
+    function validate(form) {
+        var firstInvalid = null;
+        var summary = '';
+
+        form.querySelectorAll('input, select, textarea').forEach(function (el) {
+            if (el.type === 'hidden' || el.disabled) return;
+
+            // Confirmation de mot de passe : doit être identique au champ cité
+            if (el.dataset.match) {
+                var other = form.querySelector('[name="' + el.dataset.match + '"]');
+                el.setCustomValidity(other && other.value !== el.value ? 'Les deux mots de passe ne sont pas identiques.' : '');
+            }
+
+            var message = el.checkValidity() ? '' : messageFor(el);
+            var shown = showError(el, message);
+            if (message && !shown && !summary) summary = message;
+            if (message && !firstInvalid) firstInvalid = el;
+        });
+
+        // Commande : au moins une ligne avec un produit
+        if (form.hasAttribute('data-min-lines')) {
+            var chosen = Array.prototype.some.call(form.querySelectorAll('select[name="product_id[]"]'), function (s) {
+                return s.value !== '';
+            });
+            if (!chosen) {
+                summary = summary || 'Ajoutez au moins une ligne (un produit).';
+                firstInvalid = firstInvalid || form.querySelector('select[name="product_id[]"]');
+            }
+        }
+
+        showSummary(form, summary);
+        if (firstInvalid) firstInvalid.focus();
+        return firstInvalid === null;
+    }
+
+    // Phase de capture : on valide AVANT le script qui désactive le bouton
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form.hasAttribute('data-validate')) return;
+        if (!validate(form)) event.preventDefault();
+    }, true);
+
+    // L'erreur d'un champ disparaît dès qu'on le corrige
+    document.addEventListener('input', function (event) {
+        var el = event.target;
+        if (!el.form || !el.form.hasAttribute('data-validate')) return;
+        if (el.getAttribute('aria-invalid') === 'true' && el.checkValidity()) showError(el, '');
+    });
+})();

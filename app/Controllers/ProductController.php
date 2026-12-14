@@ -7,6 +7,7 @@ use App\Support\Auth;
 use App\Support\BackUrl;
 use App\Support\Csrf;
 use App\Support\Flash;
+use App\Support\FormToken;
 use App\Support\View;
 use Flight;
 
@@ -28,9 +29,8 @@ class ProductController
         // Filtre ?categorie=3 dans l'adresse (ignoré s'il n'est pas un nombre)
         $category = ctype_digit($_GET['categorie'] ?? '') ? (int) $_GET['categorie'] : null;
 
-        BackUrl::remember('/commandes');   // dans OrderController
-        BackUrl::remember('/produits');    // dans ProductController
-        BackUrl::remember('/clients');     // dans CustomerController
+        // Retient l'adresse de la liste pour le lien « Retour à la liste »
+        BackUrl::remember('/produits');
 
         View::render('produits/index', [
             'title' => 'Produits',
@@ -82,6 +82,14 @@ class ProductController
     {
         Auth::requireRole(...self::WRITE_ROLES);
         Csrf::check();
+
+        
+        // Double envoi : ce formulaire a déjà été traité
+        if (!FormToken::consume()) {
+            Flash::set('error', 'Ce formulaire a déjà été envoyé.');
+            Flight::redirect('/produits');
+            return;
+        }
 
         $data = $this->input();
         $errors = $this->validate($data);
@@ -209,5 +217,29 @@ class ProductController
             'category_id' => '', 'name' => '', 'description' => null,
             'type' => 'service', 'price' => '', 'stock' => '0', 'is_active' => 1,
         ];
+    }
+
+        // GET /produits/@id/supprimer : page de confirmation
+    public function confirmDelete(string $id): void
+    {
+        Auth::requireRole(...self::WRITE_ROLES);
+        $product = $this->findOr404((int) $id);
+
+        View::render('produits/delete', [
+            'title' => 'Supprimer ' . $product['name'],
+            'product' => $product,
+        ]);
+    }
+
+    // POST /produits/@id/supprimer : suppression logique
+    public function destroy(string $id): void
+    {
+        Auth::requireRole(...self::WRITE_ROLES);
+        Csrf::check();
+        $product = $this->findOr404((int) $id);
+
+        $this->products()->softDelete((int) $product['id']);
+        Flash::set('success', 'Produit « ' . $product['name'] . ' » supprimé.');
+        Flight::redirect('/produits');
     }
 }

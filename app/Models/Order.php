@@ -12,8 +12,13 @@ class Order
         'validated' => 'Validée',
         'delivered' => 'Livrée',
         'cancelled' => 'Annulée',
-
     ];
+
+    // Filtre spécial de la liste : brouillons + validées (pas encore livrées)
+    public const PENDING = 'pending';
+
+    // Statuts comptés dans le chiffre d'affaires (commande confirmée)
+    public const REVENUE_STATUSES = ['validated', 'delivered'];
     // Changements de statut autorisés : statut actuel => statuts suivants possibles
     // (l'annulation est gérée à part, réservée au gestionnaire)
     public const TRANSITIONS = [
@@ -80,7 +85,8 @@ class Order
     // Construit le WHERE à partir des filtres (les valeurs passent par des paramètres)
     private function where(array $filters, array &$params): string
     {
-        $conditions = [];
+        // Les commandes supprimées (deleted_at rempli) n'apparaissent jamais
+        $conditions = ['o.deleted_at IS NULL'];
 
         if (!empty($filters['user_id'])) {
             $conditions[] = 'o.user_id = :user';
@@ -95,7 +101,10 @@ class Order
 
         
         // Filtre par statut
-        if (($filters['status'] ?? '') !== '') {
+        // « pending » (en attente) = brouillons et validées pas encore livrées
+        if (($filters['status'] ?? '') === 'pending') {
+            $conditions[] = "o.status IN ('draft', 'validated')";
+        } elseif (($filters['status'] ?? '') !== '') {
             $conditions[] = 'o.status = :status';
             $params['status'] = $filters['status'];
         }
@@ -110,7 +119,7 @@ class Order
             $params['to'] = $filters['to'];
         }
 
-        return $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
+        return 'WHERE ' . implode(' AND ', $conditions);
     }
 
     // Une commande avec son client et son auteur, ou null
@@ -122,7 +131,7 @@ class Order
              FROM orders o
              JOIN customers c ON c.id = o.customer_id
              LEFT JOIN users u ON u.id = o.user_id
-             WHERE o.id = ?'
+             WHERE o.id = ? AND o.deleted_at IS NULL'
         );
         $stmt->execute([$id]);
         return $stmt->fetch() ?: null;
@@ -153,14 +162,17 @@ class Order
     public function products(): array
     {
         return $this->db->query(
-            'SELECT id, name, price FROM products WHERE is_active = 1 ORDER BY name COLLATE NOCASE'
+            'SELECT id, name, price FROM products
+             WHERE is_active = 1 AND deleted_at IS NULL ORDER BY name COLLATE NOCASE'
         )->fetchAll();
     }
 
     // Un produit actif (nom et prix actuels), ou null
     public function findProduct(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT id, name, price FROM products WHERE id = ? AND is_active = 1');
+        $stmt = $this->db->prepare(
+            'SELECT id, name, price FROM products WHERE id = ? AND is_active = 1 AND deleted_at IS NULL'
+        );
         $stmt->execute([$id]);
         return $stmt->fetch() ?: null;
     }
@@ -285,5 +297,65 @@ class Order
         );
         $stmt->execute([$to, $id, $from]);
         return $stmt->rowCount() === 1;
+    }
+
+        // Suppression logique : on remplit deleted_at au lieu d'effacer la ligne
+    public function softDelete(int $id): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE orders SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND deleted_at IS NULL'
+        );
+        $stmt->execute([$id]);
+    }
+
+    // Chiffres clés calculés en SQL sur TOUTES les commandes qui passent les filtres
+    // (et pas seulement la page affichée). Utilisé par la liste ET le tableau de bord :
+    // les totaux sont donc forcément identiques des deux côtés.
+    public function stats(array $filters): array
+    {
+        $params = [];
+        $where = $this->where($filters, $params);
+
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS orders,
+                    COALESCE(SUM(CASE WHEN o.status IN ('validated', 'delivered') THEN o.total END), 0) AS revenue,
+                    COALESCE(SUM(CASE WHEN o.status IN ('draft', 'validated') THEN 1 END), 0) AS pending,
+                    COALESCE(SUM(CASE WHEN o.status = 'delivered' THEN 1 END), 0) AS delivered
+             FROM orders o
+             JOIN customers c ON c.id = o.customer_id
+             $where"
+        );
+        $stmt->execute($params);
+        $row = $stmt->fetch();
+
+        return array_map('intval', $row);
+    }
+
+    // Chiffre d'affaires par jour (ou par mois si $byMonth) entre deux dates incluses,
+    // pour le graphique du tableau de bord. Renvoie [période => montant].
+    public function revenueByPeriod(string $from, string $to, bool $byMonth, ?int $userId = null): array
+    {
+        $format = $byMonth ? '%Y-%m' : '%Y-%m-%d';
+        $params = ['from' => $from, 'to' => $to];
+        $userCondition = '';
+        if ($userId !== null) {
+            $userCondition = 'AND o.user_id = :user';
+            $params['user'] = $userId;
+        }
+
+        $stmt = $this->db->prepare(
+            "SELECT strftime('$format', o.order_date) AS period, SUM(o.total) AS revenue
+             FROM orders o
+             WHERE o.deleted_at IS NULL
+               AND o.status IN ('validated', 'delivered')
+               AND date(o.order_date) BETWEEN :from AND :to
+               $userCondition
+             GROUP BY period
+             ORDER BY period"
+        );
+        $stmt->execute($params);
+
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 }

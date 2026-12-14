@@ -15,8 +15,14 @@ $date = fn ($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
     </p>
   </div>
 
-  <?php if ($nextStatuses || $canCancel): ?>
+  <?php if ($nextStatuses || $canCancel || $canDelete): ?>
   <div class="page-header__actions">
+    <?php if ($canDelete): ?>
+    <a class="btn-ghost btn-ghost--danger glow" href="/commandes/<?= (int) $order['id'] ?>/supprimer">
+      <svg class="icon"><use href="#i-trash"/></svg> Supprimer
+    </a>
+    <?php endif; ?>
+
     <?php if ($canCancel): ?>
     <form method="POST" action="/commandes/<?= (int) $order['id'] ?>/annuler">
       <?= Csrf::field() ?>
