@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 500" fill="none" role="img" aria-label="Erreur 500 : erreur serveur">
+  <defs>
+    <path id="d5" d="M222 98 L112 98 L102 212 C135 192 200 190 226 240 C252 300 222 392 142 396 C112 398 88 386 72 370"/>
+    <ellipse id="d0a" cx="352" cy="248" rx="68" ry="146"/>
+    <ellipse id="d0b" cx="562" cy="248" rx="68" ry="146"/>
+  </defs>
+
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <use href="#d5" stroke="#ff7100" stroke-width="46"/>
+    <use href="#d5" stroke="#fef5bd" stroke-width="43"/>
+    <use href="#d0a" stroke="#ff7100" stroke-width="46"/>
+    <use href="#d0a" stroke="#fef5bd" stroke-width="43"/>
+    <g>
+      <animateTransform attributeName="transform" type="rotate" dur="6s" repeatCount="indefinite"
+        values="8 562 400; 11 562 400; 8 562 400" keyTimes="0; .5; 1"/>
+      <use href="#d0b" stroke="#ff7100" stroke-width="46"/>
+      <use href="#d0b" stroke="#fef5bd" stroke-width="43"/>
+    </g>
+  </g>
+
+  <!-- Câble + prise débranchée -->
+  <path d="M60 456 C140 450 190 470 250 440 C300 415 330 430 380 418 C410 410 425 400 432 392" stroke="#ff7100" stroke-width="5" stroke-linecap="round"/>
+  <g>
+    <animateTransform attributeName="transform" type="translate" dur="3s" repeatCount="indefinite"
+      values="0 0; 3 -3; 0 0" keyTimes="0; .5; 1"/>
+    <g transform="rotate(-24 450 382)">
+      <rect x="430" y="366" width="42" height="32" rx="8" fill="#fef5bd" stroke="#ff7100" stroke-width="1.5"/>
+      <path d="M472 374 h14 M472 390 h14" stroke="#ff7100" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Prise murale -->
+  <g transform="rotate(8 562 400)">
+    <rect x="534" y="378" width="40" height="44" rx="10" fill="#fff" stroke="#ff7100" stroke-width="1.5"/>
+    <path d="M547 392 v14 M561 392 v14" stroke="#ff7100" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Étincelles -->
+  <g stroke="#ff7100" stroke-width="2" stroke-linecap="round">
+    <g><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.15;.3;1" dur="1.8s" repeatCount="indefinite"/>
+      <path d="M506 352 l8 -14 M520 360 l14 -6 M500 374 l-10 -4"/></g>
+    <g><animate attributeName="opacity" values="0;0;1;0" keyTimes="0;.4;.55;.7" dur="1.8s" repeatCount="indefinite"/>
+      <path d="M512 338 l2 -16 M528 350 l12 -12"/></g>
+  </g>
+
+  <!-- Fumée -->
+  <g stroke="#ff7100" stroke-width="1.2" stroke-linecap="round" opacity=".7">
+    <path d="M596 120 c-10 -12 10 -20 0 -34 c-8 -12 8 -20 2 -30">
+      <animate attributeName="opacity" values="0;.8;0" dur="4s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0 10; 0 -10" dur="4s" repeatCount="indefinite"/>
+    </path>
+    <path d="M618 136 c-8 -10 8 -16 0 -28 c-6 -10 6 -16 2 -24">
+      <animate attributeName="opacity" values="0;.8;0" dur="4s" begin="2s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0 10; 0 -10" dur="4s" begin="2s" repeatCount="indefinite"/>
+    </path>
+  </g>
+
+  <!-- Sol -->
+  <g stroke="#ff7100" stroke-width="1.2" stroke-linecap="round">
+    <path d="M150 457 H190 M205 457 H230 M300 457 H520 M535 457 H600"/>
+  </g>
+</svg>
