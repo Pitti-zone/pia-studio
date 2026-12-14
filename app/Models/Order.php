@@ -12,21 +12,46 @@ class Order
         'validated' => 'Validée',
         'delivered' => 'Livrée',
         'cancelled' => 'Annulée',
+
     ];
+    // Changements de statut autorisés : statut actuel => statuts suivants possibles
+    // (l'annulation est gérée à part, réservée au gestionnaire)
+    public const TRANSITIONS = [
+        'draft' => ['validated'],
+        'validated' => ['delivered'],
+        'delivered' => [],
+        'cancelled' => [],
+    ];
+
+    // Texte du bouton pour passer à ce statut
+    public const ACTIONS = [
+        'validated' => 'Valider la commande',
+        'delivered' => 'Marquer comme livrée',
+        
+    // Statuts depuis lesquels le gestionnaire peut annuler
+    public const CANCELLABLE = ['draft', 'validated'];
+    ];
+
 
     public function __construct(private PDO $db) {}
 
-    // Toutes les commandes avec le nom du client et de l'auteur (plus récentes d'abord)
-    public function all(): array
+     // Commandes avec le nom du client et de l'auteur (plus récentes d'abord).
+    // $userId donné : seulement les commandes de cet utilisateur.
+    public function all(?int $userId = null): array
     {
-        return $this->db->query(
-            'SELECT o.id, o.order_number, o.status, o.total, o.order_date,
+        $where = $userId === null ? '' : 'WHERE o.user_id = :user';
+
+        $stmt = $this->db->prepare(
+            "SELECT o.id, o.order_number, o.status, o.total, o.order_date,
                     c.name AS customer_name, u.name AS user_name
              FROM orders o
              JOIN customers c ON c.id = o.customer_id
              LEFT JOIN users u ON u.id = o.user_id
-             ORDER BY o.order_date DESC, o.id DESC'
-        )->fetchAll();
+             $where
+             ORDER BY o.order_date DESC, o.id DESC"
+        );
+        $stmt->execute($userId === null ? [] : ['user' => $userId]);
+        return $stmt->fetchAll();
     }
 
     // Une commande avec son client et son auteur, ou null
@@ -55,5 +80,151 @@ class Order
         );
         $stmt->execute([$orderId]);
         return $stmt->fetchAll();
+    }
+
+        // Clients actifs, pour la liste déroulante du formulaire
+    public function customers(): array
+    {
+        return $this->db->query(
+            'SELECT id, name FROM customers WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE'
+        )->fetchAll();
+    }
+
+    // Produits actifs, pour les listes déroulantes des lignes
+    public function products(): array
+    {
+        return $this->db->query(
+            'SELECT id, name, price FROM products WHERE is_active = 1 ORDER BY name COLLATE NOCASE'
+        )->fetchAll();
+    }
+
+    // Un produit actif (nom et prix actuels), ou null
+    public function findProduct(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT id, name, price FROM products WHERE id = ? AND is_active = 1');
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // Vrai si le client existe et n'est pas supprimé
+    public function customerExists(int $id): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM customers WHERE id = ? AND deleted_at IS NULL');
+        $stmt->execute([$id]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    // Crée la commande et ses lignes en une seule transaction. Renvoie l'id.
+    // $lines = [['product_id' => 3, 'quantity' => 2], ...]
+    public function create(int $customerId, int $userId, ?string $notes, array $lines): int
+    {
+        $this->db->beginTransaction();
+        try {
+            // Numéro lisible : PIA-2026-002
+            $next = (int) $this->db->query('SELECT COALESCE(MAX(id), 0) + 1 FROM orders')->fetchColumn();
+            $number = sprintf('PIA-%s-%03d', date('Y'), $next);
+
+            $stmt = $this->db->prepare(
+                "INSERT INTO orders (customer_id, user_id, order_number, status, notes)
+                 VALUES (?, ?, ?, 'draft', ?)"
+            );
+            $stmt->execute([$customerId, $userId, $number, $notes]);
+            $orderId = (int) $this->db->lastInsertId();
+
+            foreach ($lines as $line) {
+                $this->addLine($orderId, $line['product_id'], $line['quantity']);
+            }
+
+            $this->recalculateTotal($orderId);
+            $this->db->commit();
+            return $orderId;
+        } catch (\Throwable $e) {
+            $this->db->rollBack(); // rien n'est enregistré si une ligne échoue
+            throw $e;
+        }
+    }
+
+    // Ajoute une ligne en COPIANT le nom et le prix actuels du produit
+    private function addLine(int $orderId, int $productId, int $quantity): void
+    {
+        $product = $this->findProduct($productId);
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO order_lines (order_id, product_id, description, quantity, unit_price, subtotal)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $orderId,
+            $productId,
+            $product['name'],
+            $quantity,
+            (int) $product['price'],
+            $quantity * (int) $product['price'],
+        ]);
+    }
+
+    // Total = somme des sous-totaux des lignes, calculé par la base
+    private function recalculateTotal(int $orderId): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE orders
+             SET total = (SELECT COALESCE(SUM(subtotal), 0) FROM order_lines WHERE order_id = :id),
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
+        );
+        $stmt->execute(['id' => $orderId]);
+    }
+
+        // Ajoute une ligne à une commande existante, puis recalcule le total
+    public function addProductLine(int $orderId, int $productId, int $quantity): void
+    {
+        $this->db->beginTransaction();
+        $this->addLine($orderId, $productId, $quantity);
+        $this->recalculateTotal($orderId);
+        $this->db->commit();
+    }
+
+    // Change la quantité d'une ligne (le prix copié ne change pas), puis recalcule le total
+    public function updateLineQuantity(int $orderId, int $lineId, int $quantity): void
+    {
+        $this->db->beginTransaction();
+        $stmt = $this->db->prepare(
+            'UPDATE order_lines
+             SET quantity = :quantity, subtotal = :quantity * unit_price
+             WHERE id = :line AND order_id = :order'
+        );
+        $stmt->execute(['quantity' => $quantity, 'line' => $lineId, 'order' => $orderId]);
+        $this->recalculateTotal($orderId);
+        $this->db->commit();
+    }
+
+    // Retire une ligne, puis recalcule le total
+    public function deleteLine(int $orderId, int $lineId): void
+    {
+        $this->db->beginTransaction();
+        $stmt = $this->db->prepare('DELETE FROM order_lines WHERE id = ? AND order_id = ?');
+        $stmt->execute([$lineId, $orderId]);
+        $this->recalculateTotal($orderId);
+        $this->db->commit();
+    }
+
+    // Vrai si la ligne appartient bien à cette commande
+    public function lineBelongsTo(int $orderId, int $lineId): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM order_lines WHERE id = ? AND order_id = ?');
+        $stmt->execute([$lineId, $orderId]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+        // Change le statut seulement si la commande est toujours dans le statut attendu.
+    // Renvoie false si quelqu'un l'a changé entre-temps.
+    public function changeStatus(int $id, string $from, string $to): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND status = ?'
+        );
+        $stmt->execute([$to, $id, $from]);
+        return $stmt->rowCount() === 1;
     }
 }

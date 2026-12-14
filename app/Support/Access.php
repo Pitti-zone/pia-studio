@@ -25,6 +25,9 @@ class Access
         ['GET',  '#^/clients/\d+/supprimer$#',    self::MANAGERS],
         ['POST', '#^/clients/\d+/supprimer$#',    self::MANAGERS],
 
+        // Commandes : annuler = gestionnaire et administrateur
+        ['POST', '#^/commandes/\d+/annuler$#',   self::MANAGERS],
+
         // Clients : voir, créer, modifier = tous les connectés
         ['GET',  '#^/clients(/.*)?$#',            self::ALL],
         ['POST', '#^/clients(/.*)?$#',            self::ALL],
@@ -40,6 +43,7 @@ class Access
 
                 // Commandes : lecture pour tous les connectés
         ['GET',  '#^/commandes(/.*)?$#',          self::ALL],
+        ['POST', '#^/commandes(/.*)?$#',          self::ALL],
     ];
 
     // Appelé avant chaque requête

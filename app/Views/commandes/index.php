@@ -5,6 +5,7 @@ use App\Support\View;
 $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
 ?>
 <h1>Commandes (<?= count($orders) ?>)</h1>
+<a href="/commandes/nouveau">+ Nouvelle commande</a>
 
 <?php if (!$orders): ?>
     <p>Aucune commande pour le moment.</p>
