@@ -29,6 +29,7 @@ $field = function (string $name, string $label, string $icon, string $type = 'te
 
 <form class="client-form client-form--single" method="POST" action="<?= View::e($action) ?>" novalidate>
   <?= Csrf::field() ?>
+  <?= \App\Support\FormToken::field() ?>
 
   <div class="client-form__main">
     <section class="panel form-section glow glow--soft reveal" style="--d:.06s">

@@ -32,6 +32,8 @@ $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
 <form class="client-form client-form--single" method="POST" action="/commandes" novalidate>
   <?= Csrf::field() ?>
 
+    <?= \App\Support\FormToken::field() ?>
+
   <div class="client-form__main">
     <section class="panel form-section glow glow--soft reveal" style="--d:.06s">
       <header class="form-section__head">

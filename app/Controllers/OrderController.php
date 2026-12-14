@@ -7,6 +7,7 @@ use App\Support\Auth;
 use App\Support\BackUrl;
 use App\Support\Csrf;
 use App\Support\Flash;
+use App\Support\FormToken;
 use App\Support\View;
 use Flight;
 
@@ -140,6 +141,14 @@ class OrderController
     {
         $user = Auth::requireLogin();
         Csrf::check();
+
+        
+        // Double envoi : ce formulaire a déjà été traité
+        if (!FormToken::consume()) {
+            Flash::set('error', 'Ce formulaire a déjà été envoyé.');
+            Flight::redirect('/commandes');
+            return;
+        }
 
         $data = $this->input();
         $errors = $this->validate($data);
