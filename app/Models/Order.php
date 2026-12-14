@@ -94,6 +94,23 @@ class Order
             $params['q'] = '%' . $filters['q'] . '%';
         }
 
+        
+        // Filtre par statut
+        if (($filters['status'] ?? '') !== '') {
+            $conditions[] = 'o.status = :status';
+            $params['status'] = $filters['status'];
+        }
+
+        // Filtre par période (dates au format AAAA-MM-JJ, bornes incluses)
+        if (($filters['from'] ?? '') !== '') {
+            $conditions[] = 'date(o.order_date) >= :from';
+            $params['from'] = $filters['from'];
+        }
+        if (($filters['to'] ?? '') !== '') {
+            $conditions[] = 'date(o.order_date) <= :to';
+            $params['to'] = $filters['to'];
+        }
+
         return $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
     }
 

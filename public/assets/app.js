@@ -33,4 +33,14 @@ document.querySelectorAll('input[data-auto-search]').forEach(function (input) {
         input.setSelectionRange(input.value.length, input.value.length);
     }
 });
+
+
+// Filtres : la liste se met à jour dès qu'on change un statut, une date ou une catégorie
+document.querySelectorAll('[data-auto-submit]').forEach(function (field) {
+    field.addEventListener('change', function () {
+        var page = field.form.querySelector('input[name="page"]');
+        if (page) page.value = 1;
+        field.form.submit();
+    });
+});
 });

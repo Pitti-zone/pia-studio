@@ -4,10 +4,13 @@ use App\Support\View;
 
 $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
 
-// Construit une adresse de la liste en gardant recherche, tri et page
-$url = function (array $changes) use ($search, $sort, $direction, $page): string {
+// Construit une adresse de la liste en gardant recherche, filtres, tri et page
+$url = function (array $changes) use ($search, $status, $from, $to, $sort, $direction, $page): string {
     $params = array_merge(
-        ['q' => $search, 'sort' => $sort, 'dir' => strtolower($direction), 'page' => $page],
+        [
+            'q' => $search, 'status' => $status, 'from' => $from, 'to' => $to,
+            'sort' => $sort, 'dir' => strtolower($direction), 'page' => $page,
+        ],
         $changes
     );
     return '/commandes?' . http_build_query(array_filter($params, fn ($v) => $v !== '' && $v !== null));
@@ -28,14 +31,30 @@ $sortLink = function (string $column, string $label) use ($url, $sort, $directio
 <form method="GET" action="/commandes">
     <input type="search" name="q" value="<?= View::e($search) ?>"
            placeholder="Numéro ou client…" aria-label="Rechercher une commande" data-auto-search>
+
+    <label for="status">Statut</label>
+    <select id="status" name="status" data-auto-submit>
+        <option value="">Tous</option>
+        <?php foreach (Order::STATUSES as $value => $label): ?>
+            <option value="<?= View::e($value) ?>" <?= $status === $value ? 'selected' : '' ?>><?= View::e($label) ?></option>
+        <?php endforeach; ?>
+    </select>
+
+    <label for="from">Du</label>
+    <input type="date" id="from" name="from" value="<?= View::e($from) ?>" data-auto-submit>
+    <label for="to">au</label>
+    <input type="date" id="to" name="to" value="<?= View::e($to) ?>" data-auto-submit>
     <input type="hidden" name="sort" value="<?= View::e($sort) ?>">
     <input type="hidden" name="dir" value="<?= View::e(strtolower($direction)) ?>">
     <button type="submit">Rechercher</button>
+    <?php if ($search !== '' || $status !== '' || $from !== '' || $to !== ''): ?>
+        <a href="/commandes">Effacer les filtres</a>
+    <?php endif; ?>
 </form>
 
 <?php if (!$orders): ?>
-    <?php if ($search !== ''): ?>
-        <p>Aucune commande ne correspond à « <?= View::e($search) ?> ».</p>
+    <?php if ($search !== '' || $status !== '' || $from !== '' || $to !== ''): ?>
+        <p>Aucune commande ne correspond à ces critères.</p>
         <a href="/commandes">Voir toutes les commandes</a>
     <?php else: ?>
         <p>Aucune commande pour le moment.</p>

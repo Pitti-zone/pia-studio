@@ -8,16 +8,22 @@ class Product
 {
     public function __construct(private PDO $db) {}
 
-    // Tous les produits, avec le nom de leur catégorie (jointure)
-    public function all(): array
+    // Produits avec le nom de leur catégorie (jointure).
+    // $categoryId donné : seulement les produits de cette catégorie.
+    public function all(?int $categoryId = null): array
     {
-        return $this->db->query(
-            'SELECT p.id, p.name, p.type, p.price, p.stock, p.is_active,
+        $where = $categoryId === null ? '' : 'WHERE p.category_id = :category';
+
+        $stmt = $this->db->prepare(
+            "SELECT p.id, p.name, p.type, p.price, p.stock, p.is_active,
                     c.name AS category_name
              FROM products p
              JOIN categories c ON c.id = p.category_id
-             ORDER BY c.name COLLATE NOCASE, p.name COLLATE NOCASE'
-        )->fetchAll();
+             $where
+             ORDER BY c.name COLLATE NOCASE, p.name COLLATE NOCASE"
+        );
+        $stmt->execute($categoryId === null ? [] : ['category' => $categoryId]);
+        return $stmt->fetchAll();
     }
 
         // Un produit avec sa catégorie, ou null s'il n'existe pas

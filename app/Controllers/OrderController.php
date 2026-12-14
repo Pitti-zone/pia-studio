@@ -33,6 +33,9 @@ class OrderController
 
         // Paramètres lus dans l'adresse : ?q=...&sort=...&dir=...&page=...
         $search = trim((string) ($_GET['q'] ?? ''));
+        $status = array_key_exists($_GET['status'] ?? '', Order::STATUSES) ? $_GET['status'] : '';
+        $from = $this->dateFromGet('from');
+        $to = $this->dateFromGet('to');
         $sort = array_key_exists($_GET['sort'] ?? '', Order::SORTABLE) ? $_GET['sort'] : 'date';
         $direction = strtolower($_GET['dir'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
         $page = max(1, (int) ($_GET['page'] ?? 1));
@@ -41,6 +44,9 @@ class OrderController
         $filters = [
             'user_id' => Auth::hasRole(...self::MANAGER_ROLES) ? null : (int) $user['id'],
             'q' => $search,
+            'status' => $status,
+            'from' => $from,
+            'to' => $to,
         ];
 
         $result = $this->orders()->paginate($filters, $sort, $direction, $page, self::PER_PAGE);
@@ -57,6 +63,9 @@ class OrderController
             'orders' => $result['items'],
             'total' => $result['total'],
             'search' => $search,
+            'status' => $status,
+            'from' => $from,
+            'to' => $to,
             'sort' => $sort,
             'direction' => $direction,
             'page' => $page,
@@ -349,5 +358,14 @@ class OrderController
         }
 
         Flight::redirect('/commandes/' . $order['id']);
+    }
+
+        // Date AAAA-MM-JJ lue dans l'adresse, ou '' si absente ou invalide
+    private function dateFromGet(string $key): string
+    {
+        $value = trim((string) ($_GET[$key] ?? ''));
+        $date = \DateTime::createFromFormat('!Y-m-d', $value);
+
+        return ($date && $date->format('Y-m-d') === $value) ? $value : '';
     }
 }

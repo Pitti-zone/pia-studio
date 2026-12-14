@@ -23,10 +23,15 @@ class ProductController
     public function index(): void
     {
         Auth::requireLogin();
+        
+        // Filtre ?categorie=3 dans l'adresse (ignoré s'il n'est pas un nombre)
+        $category = ctype_digit($_GET['categorie'] ?? '') ? (int) $_GET['categorie'] : null;
 
         View::render('produits/index', [
             'title' => 'Produits',
-            'products' => $this->products()->all(),
+            'products' => $this->products()->all($category),
+            'categories' => $this->products()->categories(),
+            'category' => $category,
             'canWrite' => Auth::hasRole(...self::WRITE_ROLES),
         ]);
     }
