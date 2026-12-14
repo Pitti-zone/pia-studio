@@ -1,32 +1,117 @@
 <?php
 use App\Support\Auth;
 use App\Support\View;
+
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$isActive = fn (string $prefix): string => str_starts_with($path, $prefix) ? ' is-active' : '';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title><?= View::e($title) ?> | Pia Studio</title>
+    <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/main.css">
 </head>
-<body>
+<body class="<?= $user ? 'is-app' : '' ?>">
+    <?php require __DIR__ . '/partials/background.php'; ?>
+    <?php require __DIR__ . '/partials/icons.php'; ?>
+
     <?php if ($user): ?>
-        <header>
-            <?php if (Auth::hasRole('manager', 'administrator')): ?>
-                <a href="/dashboard">Tableau de bord</a>
-            <?php endif; ?>
-            <a href="/clients">Clients</a>
-            <?= View::e($user['name']) ?> (<?= View::e($user['role']) ?>)
-            <a href="/logout">Se déconnecter</a>
-        </header>
+    <div class="app">
+        <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+            <div class="sidebar__head">
+                <a href="/clients" class="sidebar__logo" aria-label="Pia Studio">
+                    <?php $class = 'logo'; require __DIR__ . '/partials/logo.php'; ?>
+                </a>
+                <button class="btn-icon sidebar__close" type="button" data-sidebar-close aria-label="Fermer le menu">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+
+            <a href="/clients/nouveau" class="sidebar__cta glow">
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nouveau client
+            </a>
+
+            <nav class="nav">
+                <p class="nav__title">Studio</p>
+                <ul>
+                    <?php if (Auth::hasRole('manager', 'administrator')): ?>
+                    <li><a href="/dashboard" class="nav__link glow<?= $isActive('/dashboard') ?>"><svg class="icon"><use href="#i-grid"/></svg><span>Tableau de bord</span></a></li>
+                    <?php endif; ?>
+                    <li><a href="/clients" class="nav__link glow<?= $isActive('/clients') ?>"><svg class="icon"><use href="#i-users"/></svg><span>Clients</span></a></li>
+                </ul>
+
+                <p class="nav__title">Compte</p>
+                <ul>
+                    <li><a href="/logout" class="nav__link glow"><svg class="icon"><use href="#i-logout"/></svg><span>Déconnexion</span></a></li>
+                </ul>
+            </nav>
+
+            <div class="sidebar__user">
+                <span class="avatar avatar--violet"><?= View::e(mb_strtoupper(mb_substr($user['name'], 0, 2))) ?></span>
+                <div>
+                    <strong><?= View::e($user['name']) ?></strong>
+                    <small><?= View::e($user['role']) ?></small>
+                </div>
+            </div>
+        </aside>
+
+        <div class="app__main">
+            <header class="topbar">
+                <button class="btn-icon topbar__menu" type="button" data-sidebar-open aria-label="Ouvrir le menu" aria-controls="sidebar">
+                    <svg class="icon"><use href="#i-menu"/></svg>
+                </button>
+
+                <nav class="breadcrumbs" aria-label="Fil d'Ariane">
+                    <span>Studio</span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                    <span aria-current="page"><?= View::e($title) ?></span>
+                </nav>
+
+                <form class="search glow" method="GET" action="/clients" role="search">
+                    <svg class="icon"><use href="#i-search"/></svg>
+                    <input type="search" name="q" placeholder="Rechercher un client…" aria-label="Rechercher un client" data-global-search>
+                    <kbd>Ctrl K</kbd>
+                </form>
+
+                <div class="topbar__actions">
+                    <span class="avatar avatar--violet topbar__avatar"><?= View::e(mb_strtoupper(mb_substr($user['name'], 0, 2))) ?></span>
+                </div>
+            </header>
+
+            <main class="page" id="main">
+                <?php foreach ($flash as $type => $message): ?>
+                    <p class="alert alert--<?= View::e($type) ?>" role="status">
+                        <svg class="icon"><use href="#i-<?= $type === 'success' ? 'check' : 'alert' ?>"/></svg>
+                        <?= View::e($message) ?>
+                    </p>
+                <?php endforeach; ?>
+
+                <?= $content ?>
+            </main>
+        </div>
+    </div>
+    <div class="app__overlay" data-sidebar-close></div>
+
+    <?php else: ?>
+        <?= $content ?>
     <?php endif; ?>
 
-    <main>
-        <?php foreach ($flash as $type => $message): ?>
-            <div class="alert alert-<?= View::e($type) ?>"><?= View::e($message) ?></div>
-        <?php endforeach; ?>
+    <?php // Message flash affiché en toast sur les pages sans menu (inscription, erreurs…)
+    $toast = (!$user && $flash) ? reset($flash) : null; ?>
+    <div class="toast<?= $toast ? ' is-visible' : '' ?>" id="toast" role="status" aria-live="polite">
+        <span class="toast__icon"><svg class="icon"><use href="#i-check"/></svg></span>
+        <span class="toast__text" id="toastText"><?= View::e($toast) ?></span>
+    </div>
 
-        <?= $content ?>
-    </main>
-    <script src="/assets/app.js"›‹/script>
+    <script src="/assets/js/app.js" defer></script>
+    <script src="/assets/js/typewriter.js" defer></script>
+    <script src="/assets/app.js" defer></script>
 </body>
 </html>
