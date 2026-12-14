@@ -56,4 +56,97 @@ class Order
         $stmt->execute([$orderId]);
         return $stmt->fetchAll();
     }
+
+        // Clients actifs, pour la liste déroulante du formulaire
+    public function customers(): array
+    {
+        return $this->db->query(
+            'SELECT id, name FROM customers WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE'
+        )->fetchAll();
+    }
+
+    // Produits actifs, pour les listes déroulantes des lignes
+    public function products(): array
+    {
+        return $this->db->query(
+            'SELECT id, name, price FROM products WHERE is_active = 1 ORDER BY name COLLATE NOCASE'
+        )->fetchAll();
+    }
+
+    // Un produit actif (nom et prix actuels), ou null
+    public function findProduct(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT id, name, price FROM products WHERE id = ? AND is_active = 1');
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // Vrai si le client existe et n'est pas supprimé
+    public function customerExists(int $id): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM customers WHERE id = ? AND deleted_at IS NULL');
+        $stmt->execute([$id]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    // Crée la commande et ses lignes en une seule transaction. Renvoie l'id.
+    // $lines = [['product_id' => 3, 'quantity' => 2], ...]
+    public function create(int $customerId, int $userId, ?string $notes, array $lines): int
+    {
+        $this->db->beginTransaction();
+        try {
+            // Numéro lisible : PIA-2026-002
+            $next = (int) $this->db->query('SELECT COALESCE(MAX(id), 0) + 1 FROM orders')->fetchColumn();
+            $number = sprintf('PIA-%s-%03d', date('Y'), $next);
+
+            $stmt = $this->db->prepare(
+                "INSERT INTO orders (customer_id, user_id, order_number, status, notes)
+                 VALUES (?, ?, ?, 'draft', ?)"
+            );
+            $stmt->execute([$customerId, $userId, $number, $notes]);
+            $orderId = (int) $this->db->lastInsertId();
+
+            foreach ($lines as $line) {
+                $this->addLine($orderId, $line['product_id'], $line['quantity']);
+            }
+
+            $this->recalculateTotal($orderId);
+            $this->db->commit();
+            return $orderId;
+        } catch (\Throwable $e) {
+            $this->db->rollBack(); // rien n'est enregistré si une ligne échoue
+            throw $e;
+        }
+    }
+
+    // Ajoute une ligne en COPIANT le nom et le prix actuels du produit
+    private function addLine(int $orderId, int $productId, int $quantity): void
+    {
+        $product = $this->findProduct($productId);
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO order_lines (order_id, product_id, description, quantity, unit_price, subtotal)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $orderId,
+            $productId,
+            $product['name'],
+            $quantity,
+            (int) $product['price'],
+            $quantity * (int) $product['price'],
+        ]);
+    }
+
+    // Total = somme des sous-totaux des lignes, calculé par la base
+    private function recalculateTotal(int $orderId): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE orders
+             SET total = (SELECT COALESCE(SUM(subtotal), 0) FROM order_lines WHERE order_id = :id),
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
+        );
+        $stmt->execute(['id' => $orderId]);
+    }
 }

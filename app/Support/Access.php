@@ -40,6 +40,7 @@ class Access
 
                 // Commandes : lecture pour tous les connectés
         ['GET',  '#^/commandes(/.*)?$#',          self::ALL],
+        ['POST', '#^/commandes(/.*)?$#',          self::ALL],
     ];
 
     // Appelé avant chaque requête

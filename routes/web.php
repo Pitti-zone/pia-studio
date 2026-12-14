@@ -66,6 +66,8 @@ Flight::route('POST /produits/@id:[0-9]+/modifier', [$products, 'update']);
 
 // Commandes
 Flight::route('GET /commandes', [$orders, 'index']);
+Flight::route('GET /commandes/nouveau', [$orders, 'create']);
+Flight::route('POST /commandes', [$orders, 'store']);
 Flight::route('GET /commandes/@id:[0-9]+', [$orders, 'show']);
 
 // Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)
