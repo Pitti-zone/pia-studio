@@ -27,6 +27,9 @@ $sortLink = function (string $column, string $label) use ($url, $sort, $directio
 
 $hasFilters = $search !== '' || $status !== '' || $from !== '' || $to !== '';
 
+// Pastilles de statut : « En attente » regroupe brouillons et validées
+$statusChips = ['' => 'Tous', 'pending' => 'En attente'] + Order::STATUSES;
+
 // Chiffres clés : calculés en SQL sur toutes les commandes filtrées (voir Order::stats)
 $revenue = $stats['revenue'];
 $pending = $stats['pending'];
@@ -64,32 +67,38 @@ $pending = $stats['pending'];
   </article>
 </section>
 
-<form method="GET" action="/commandes">
-    <input type="search" name="q" value="<?= View::e($search) ?>"
-           placeholder="Numéro ou client…" aria-label="Rechercher une commande" data-auto-search>
+<section class="panel reveal" style="--d:.12s">
+  <form class="filters" method="GET" action="/commandes" role="search">
+    <label class="search search--sm glow filters__search">
+      <svg class="icon"><use href="#i-search"/></svg>
+      <input type="search" name="q" value="<?= View::e($search) ?>"
+             placeholder="Numéro ou client…" aria-label="Rechercher une commande" data-auto-search>
+    </label>
 
-    <label for="status">Statut</label>
-    <select id="status" name="status" data-auto-submit>
-        <option value="">Tous</option>
-        <option value="pending" <?= $status === 'pending' ? 'selected' : '' ?>>En attente (brouillons et validées)</option>
-        <?php foreach (Order::STATUSES as $value => $label): ?>
-            <option value="<?= View::e($value) ?>" <?= $status === $value ? 'selected' : '' ?>><?= View::e($label) ?></option>
-        <?php endforeach; ?>
-    </select>
+    <div class="date-range glow">
+      <svg class="icon"><use href="#i-calendar"/></svg>
+      <label class="sr-only" for="from">Du</label>
+      <input type="date" id="from" name="from" value="<?= View::e($from) ?>" data-auto-submit>
+      <span aria-hidden="true">→</span>
+      <label class="sr-only" for="to">au</label>
+      <input type="date" id="to" name="to" value="<?= View::e($to) ?>" data-auto-submit>
+    </div>
 
-    <label for="from">Du</label>
-    <input type="date" id="from" name="from" value="<?= View::e($from) ?>" data-auto-submit>
-    <label for="to">au</label>
-    <input type="date" id="to" name="to" value="<?= View::e($to) ?>" data-auto-submit>
+    <input type="hidden" name="status" value="<?= View::e($status) ?>">
     <input type="hidden" name="sort" value="<?= View::e($sort) ?>">
     <input type="hidden" name="dir" value="<?= View::e(strtolower($direction)) ?>">
-    <button type="submit">Rechercher</button>
+    <button class="btn-ghost btn-ghost--sm glow" type="submit">Rechercher</button>
     <?php if ($hasFilters): ?>
-        <a href="/commandes">Effacer les filtres</a>
+      <a class="link filters__reset" href="/commandes"><svg class="icon"><use href="#i-x"/></svg> Effacer les filtres</a>
     <?php endif; ?>
-</form>
+  </form>
 
-<section class="panel reveal" style="--d:.12s">
+  <nav class="chips filters__chips" aria-label="Filtrer par statut">
+    <?php foreach ($statusChips as $value => $label): ?>
+      <a class="chip<?= $status === $value ? ' is-active' : '' ?>" href="<?= View::e($url(['status' => $value, 'page' => 1])) ?>"<?= $status === $value ? ' aria-current="true"' : '' ?>><?= View::e($label) ?></a>
+    <?php endforeach; ?>
+  </nav>
+
   <?php if (!$orders): ?>
     <div class="empty">
       <span class="empty__icon"><svg class="icon"><use href="#i-receipt"/></svg></span>
@@ -135,15 +144,20 @@ $pending = $stats['pending'];
     </div>
 
     <?php if ($pages > 1): ?>
-      <nav>
-        <?php if ($page > 1): ?>
-          <a href="<?= View::e($url(['page' => $page - 1])) ?>">« Précédent</a>
-        <?php endif; ?>
-        Page <?= $page ?> sur <?= $pages ?>
-        <?php if ($page < $pages): ?>
-          <a href="<?= View::e($url(['page' => $page + 1])) ?>">Suivant »</a>
-        <?php endif; ?>
-      </nav>
+      <footer class="pagination">
+        <span class="pagination__info">Page <?= $page ?> sur <?= $pages ?></span>
+        <nav class="pagination__pages" aria-label="Pagination">
+          <?php if ($page > 1): ?>
+            <a class="btn-icon btn-icon--sm" href="<?= View::e($url(['page' => $page - 1])) ?>" aria-label="Page précédente"><svg class="icon"><use href="#i-chevron-left"/></svg></a>
+          <?php endif; ?>
+          <?php for ($p = max(1, $page - 2); $p <= min($pages, $page + 2); $p++): ?>
+            <a class="pagination__page<?= $p === $page ? ' is-active' : '' ?>" href="<?= View::e($url(['page' => $p])) ?>"<?= $p === $page ? ' aria-current="page"' : '' ?>><?= $p ?></a>
+          <?php endfor; ?>
+          <?php if ($page < $pages): ?>
+            <a class="btn-icon btn-icon--sm" href="<?= View::e($url(['page' => $page + 1])) ?>" aria-label="Page suivante"><svg class="icon"><use href="#i-chevron-right"/></svg></a>
+          <?php endif; ?>
+        </nav>
+      </footer>
     <?php endif; ?>
   <?php endif; ?>
 </section>

@@ -17,7 +17,14 @@ class Access
         ['GET',  '#^/inscription$#',              null],
         ['POST', '#^/inscription$#',              null],
         ['GET',  '#^/logout$#',                   null],
+        ['GET',  '#^/mot-de-passe-oublie$#',      null],
+        ['POST', '#^/mot-de-passe-oublie$#',      null],
+        ['GET',  '#^/reinitialiser/[a-f0-9]{64}$#', null],
+        ['POST', '#^/reinitialiser/[a-f0-9]{64}$#', null],
 
+                // Journal : administrateur seulement
+        ['GET',  '#^/admin(/.*)?$#',              ['administrator']],
+        
         // Corbeille et suppression définitive : administrateur seulement
         ['GET',  '#^/corbeille(/.*)?$#',          ['administrator']],
         ['POST', '#^/corbeille(/.*)?$#',          ['administrator']],

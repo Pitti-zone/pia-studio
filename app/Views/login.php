@@ -132,6 +132,9 @@ $words = ['passion', 'éclat', 'audace', 'élégance', 'intention', 'créativit�
             <span class="checkbox__box"><svg class="icon"><use href="#i-check"/></svg></span>
             Retenir mon e-mail
           </label>
+            <a class="link" href="/mot-de-passe-oublie">
+              Mot de passe oublié ?
+            </a>
         </div>
 
         <button class="btn-primary glow" type="submit" id="submitBtn">

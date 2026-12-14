@@ -106,5 +106,41 @@ CREATE INDEX IF NOT EXISTS idx_order_lines_order ON order_lines(order_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(order_date);
 
+
+
+-- 7. RÉINITIALISATION DU MOT DE PASSE
+-- Une ligne par demande (même pour une adresse inconnue : sert à limiter les demandes).
+-- token_hash = SHA-256 du jeton envoyé par e-mail : le jeton lui-même n'est jamais stocké.
+-- Dates en UTC (CURRENT_TIMESTAMP), comme le reste de la base.
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    user_id INTEGER,
+    token_hash TEXT UNIQUE,
+    ip TEXT,
+    expires_at DATETIME,
+    used_at DATETIME,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_password_resets_email ON password_resets(email, created_at);
+
+
+-- 8. JOURNAL DES ACTIONS SENSIBLES
+-- user_id = qui a fait l'action (NULL si personne n'est connecté, ex. connexion échouée).
+-- details = informations utiles en JSON, JAMAIS de mot de passe ni de jeton.
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    action TEXT NOT NULL,
+    target_type TEXT,
+    target_id INTEGER,
+    details TEXT,
+    ip TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action, created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_products_deleted ON products(deleted_at);
 CREATE INDEX IF NOT EXISTS idx_orders_deleted ON orders(deleted_at);
