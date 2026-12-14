@@ -17,3 +17,26 @@ a.pagination__page{display:inline-flex;align-items:center;justify-content:center
 a.client-cell{color:inherit;text-decoration:none}
 .client-form--single{grid-template-columns:minmax(0,1fr)}
 .grid-2{align-items:start}
+
+
+/* ===== Produits et commandes ===== */
+.badge--draft{color:#6f6882;background:rgba(111,104,130,.12)}
+.badge--validated{color:#6a1fe6;background:rgba(123,47,247,.1)}
+.badge--delivered{color:#138a5a;background:rgba(47,182,124,.12)}
+.badge--cancelled{color:#e5484d;background:rgba(229,72,77,.1)}
+.badge--inactive{color:#6f6882;background:rgba(111,104,130,.12)}
+.badge--service{color:#6a1fe6;background:rgba(123,47,247,.1)}
+.badge--product{color:#c2410c;background:rgba(255,90,31,.1)}
+.badge--service::before,.badge--product::before{display:none}
+.stats--3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.money{font-variant-numeric:tabular-nums;white-space:nowrap}
+.table tfoot th{padding:1rem;font-size:1rem;font-weight:600;color:#0b0a10;border-top:1.5px solid #e3ddeb;text-align:right}
+.table tfoot th:first-child{text-align:left}
+@media (max-width:767.98px){
+  .table tfoot{display:block;padding:0 1.25rem}
+  .table tfoot tr{display:flex;justify-content:space-between;padding:1rem;border-radius:20px;background:#0b0a10}
+  .table tfoot th{padding:0;border:0;color:#fff}
+}
+.order-layout{display:grid;gap:1.25rem}
+@media (min-width:1024px){.order-layout{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
+.client-form:has(input[name="type"][value="service"]:checked) [data-stock-field]{display:none}
