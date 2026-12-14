@@ -32,17 +32,23 @@ class Order
 
     public function __construct(private PDO $db) {}
 
-    // Toutes les commandes avec le nom du client et de l'auteur (plus récentes d'abord)
-    public function all(): array
+     // Commandes avec le nom du client et de l'auteur (plus récentes d'abord).
+    // $userId donné : seulement les commandes de cet utilisateur.
+    public function all(?int $userId = null): array
     {
-        return $this->db->query(
-            'SELECT o.id, o.order_number, o.status, o.total, o.order_date,
+        $where = $userId === null ? '' : 'WHERE o.user_id = :user';
+
+        $stmt = $this->db->prepare(
+            "SELECT o.id, o.order_number, o.status, o.total, o.order_date,
                     c.name AS customer_name, u.name AS user_name
              FROM orders o
              JOIN customers c ON c.id = o.customer_id
              LEFT JOIN users u ON u.id = o.user_id
-             ORDER BY o.order_date DESC, o.id DESC'
-        )->fetchAll();
+             $where
+             ORDER BY o.order_date DESC, o.id DESC"
+        );
+        $stmt->execute($userId === null ? [] : ['user' => $userId]);
+        return $stmt->fetchAll();
     }
 
     // Une commande avec son client et son auteur, ou null

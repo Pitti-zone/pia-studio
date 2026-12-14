@@ -13,6 +13,10 @@ class OrderController
 {
         // Nombre de lignes proposées dans le formulaire
     private const LINE_ROWS = 5;
+    
+    // Rôles qui voient et gèrent toutes les commandes
+    private const MANAGER_ROLES = ['manager', 'administrator'];
+
     private function orders(): Order
     {
         return new Order(Flight::db());
@@ -21,11 +25,14 @@ class OrderController
     // GET /commandes : liste des commandes
     public function index(): void
     {
-        Auth::requireLogin();
+               $user = Auth::requireLogin();
+
+        // Un simple utilisateur ne voit que ses commandes
+        $onlyUserId = Auth::hasRole(...self::MANAGER_ROLES) ? null : (int) $user['id'];
 
         View::render('commandes/index', [
             'title' => 'Commandes',
-            'orders' => $this->orders()->all(),
+            'orders' => $this->orders()->all($onlyUserId),
         ]);
     }
 
@@ -58,7 +65,23 @@ class OrderController
             exit;
         }
 
+                if (!$this->canAccess($order)) {
+            View::render('errors/403', ['title' => 'Accès refusé'], 403);
+            exit;
+        }
+
+
         return $order;
+    }
+
+    
+    // Vrai si l'utilisateur connecté est l'auteur de la commande, ou gestionnaire
+    private function canAccess(array $order): bool
+    {
+        $user = Auth::user();
+
+        return Auth::hasRole(...self::MANAGER_ROLES)
+            || ($user !== null && (int) $order['user_id'] === (int) $user['id']);
     }
 
         // GET /commandes/nouveau : formulaire vide
