@@ -32,7 +32,6 @@ class Order
     public const CANCELLABLE = ['draft', 'validated'];
 
 
-
     public function __construct(private PDO $db) {}
 
     // Colonnes triables : clé dans l'adresse => colonne SQL (liste blanche contre l'injection)

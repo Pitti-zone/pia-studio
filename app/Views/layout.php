@@ -45,6 +45,8 @@ $isActive = fn (string $prefix): string => str_starts_with($path, $prefix) ? ' i
                     <li><a href="/dashboard" class="nav__link glow<?= $isActive('/dashboard') ?>"><svg class="icon"><use href="#i-grid"/></svg><span>Tableau de bord</span></a></li>
                     <?php endif; ?>
                     <li><a href="/clients" class="nav__link glow<?= $isActive('/clients') ?>"><svg class="icon"><use href="#i-users"/></svg><span>Clients</span></a></li>
+                    <li><a href="/produits" class="nav__link glow<?= $isActive('/produits') ?>"><svg class="icon"><use href="#i-briefcase"/></svg><span>Produits & services</span></a></li>
+                    <li><a href="/commandes" class="nav__link glow<?= $isActive('/commandes') ?>"><svg class="icon"><use href="#i-receipt"/></svg><span>Commandes</span></a></li>
                 </ul>
 
                 <p class="nav__title">Compte</p>
