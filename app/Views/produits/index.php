@@ -1,6 +1,6 @@
 <?php use App\Support\View; ?>
 <h1>Produits (<?= count($products) ?>)</h1>
-<a href="/produits/nouveau">+ Nouveau produit</a>
+<?php if ($canWrite): ?><a href="/produits/nouveau">+ Nouveau produit</a><?php endif; ?>
 
 <?php if (!$products): ?>
     <p>Aucun produit pour le moment.</p>

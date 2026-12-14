@@ -30,6 +30,12 @@ class Access
         ['POST', '#^/clients(/.*)?$#',            self::ALL],
 
                 // Produits : lecture pour tous les connectés
+                // Produits : créer et modifier = gestionnaire et administrateur
+        ['GET',  '#^/produits/nouveau$#',         self::MANAGERS],
+        ['GET',  '#^/produits/\d+/modifier$#',    self::MANAGERS],
+        ['POST', '#^/produits(/.*)?$#',           self::MANAGERS],
+
+        // Produits : lecture pour tous les connectés
         ['GET',  '#^/produits(/.*)?$#',           self::ALL],
     ];
 

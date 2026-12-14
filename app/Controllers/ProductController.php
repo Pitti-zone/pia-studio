@@ -11,6 +11,9 @@ use Flight;
 
 class ProductController
 {
+        // Rôles autorisés à créer et modifier un produit
+    private const WRITE_ROLES = ['manager', 'administrator'];
+
     private function products(): Product
     {
         return new Product(Flight::db());
@@ -24,6 +27,7 @@ class ProductController
         View::render('produits/index', [
             'title' => 'Produits',
             'products' => $this->products()->all(),
+            'canWrite' => Auth::hasRole(...self::WRITE_ROLES),
         ]);
     }
 
@@ -36,6 +40,7 @@ class ProductController
         View::render('produits/show', [
             'title' => $product['name'],
             'product' => $product,
+            'canWrite' => Auth::hasRole(...self::WRITE_ROLES),
         ]);
     }
 
@@ -58,14 +63,14 @@ class ProductController
         // GET /produits/nouveau : formulaire vide
     public function create(): void
     {
-        Auth::requireLogin();
+        Auth::requireRole(...self::WRITE_ROLES);
         $this->renderForm('Nouveau produit', $this->emptyProduct(), [], '/produits');
     }
 
     // POST /produits : enregistre le nouveau produit
     public function store(): void
     {
-        Auth::requireLogin();
+        Auth::requireRole(...self::WRITE_ROLES);
         Csrf::check();
 
         $data = $this->input();
@@ -85,7 +90,7 @@ class ProductController
     // GET /produits/@id/modifier : formulaire prérempli
     public function edit(string $id): void
     {
-        Auth::requireLogin();
+        Auth::requireRole(...self::WRITE_ROLES);
         $product = $this->findOr404((int) $id);
         $action = '/produits/' . $product['id'] . '/modifier';
 
@@ -95,7 +100,7 @@ class ProductController
     // POST /produits/@id/modifier : enregistre les changements
     public function update(string $id): void
     {
-        Auth::requireLogin();
+        Auth::requireRole(...self::WRITE_ROLES);
         Csrf::check();
         $product = $this->findOr404((int) $id);
         $action = '/produits/' . $product['id'] . '/modifier';
