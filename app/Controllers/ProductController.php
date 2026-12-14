@@ -29,9 +29,8 @@ class ProductController
         // Filtre ?categorie=3 dans l'adresse (ignoré s'il n'est pas un nombre)
         $category = ctype_digit($_GET['categorie'] ?? '') ? (int) $_GET['categorie'] : null;
 
-        BackUrl::remember('/commandes');   // dans OrderController
-        BackUrl::remember('/produits');    // dans ProductController
-        BackUrl::remember('/clients');     // dans CustomerController
+        // Retient l'adresse de la liste pour le lien « Retour à la liste »
+        BackUrl::remember('/produits');
 
         View::render('produits/index', [
             'title' => 'Produits',

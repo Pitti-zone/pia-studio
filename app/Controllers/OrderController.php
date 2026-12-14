@@ -35,7 +35,10 @@ class OrderController
 
         // Paramètres lus dans l'adresse : ?q=...&sort=...&dir=...&page=...
         $search = trim((string) ($_GET['q'] ?? ''));
-        $status = array_key_exists($_GET['status'] ?? '', Order::STATUSES) ? $_GET['status'] : '';
+        $status = $_GET['status'] ?? '';
+        if ($status !== Order::PENDING && !array_key_exists($status, Order::STATUSES)) {
+            $status = '';
+        }
         $from = $this->dateFromGet('from');
         $to = $this->dateFromGet('to');
         $sort = array_key_exists($_GET['sort'] ?? '', Order::SORTABLE) ? $_GET['sort'] : 'date';
@@ -60,14 +63,15 @@ class OrderController
             $result = $this->orders()->paginate($filters, $sort, $direction, $page, self::PER_PAGE);
         }
 
-        BackUrl::remember('/commandes');   // dans OrderController
-        BackUrl::remember('/produits');    // dans ProductController
-        BackUrl::remember('/clients');     // dans CustomerController
+        // Retient l'adresse de la liste pour le lien « Retour à la liste »
+        BackUrl::remember('/commandes');
 
         View::render('commandes/index', [
             'title' => 'Commandes',
             'orders' => $result['items'],
             'total' => $result['total'],
+            // Chiffres clés sur toutes les commandes filtrées (mêmes que le tableau de bord)
+            'stats' => $this->orders()->stats($filters),
             'search' => $search,
             'status' => $status,
             'from' => $from,

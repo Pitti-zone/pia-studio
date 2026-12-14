@@ -4,6 +4,9 @@ use App\Controllers\AuthController;
 use App\Controllers\CustomerController;
 use App\Controllers\ProductController;
 use App\Controllers\OrderController;
+use App\Controllers\DashboardController;
+use App\Controllers\ProfileController;
+use App\Controllers\TrashController;
 use App\Support\Auth;
 use App\Support\View;
 use App\Support\Access;
@@ -12,6 +15,9 @@ $auth = new AuthController();
 $customers = new CustomerController();
 $products = new ProductController();
 $orders = new OrderController();
+$dashboard = new DashboardController();
+$profile = new ProfileController();
+$trash = new TrashController();
 
 
 // Contrôle des droits avant chaque route
@@ -34,10 +40,7 @@ Flight::route('GET /inscription', [$auth, 'showRegister']);
 Flight::route('POST /inscription', [$auth, 'register']);
 
 // Tableau de bord
-Flight::route('GET /dashboard', function () {
-    $user = Auth::requireRole('manager', 'administrator');
-    View::render('dashboard', ['title' => 'Tableau de bord', 'user' => $user]);
-});
+Flight::route('GET /dashboard', [$dashboard, 'index']);
 
 // Clients
 Flight::route('GET /clients', [$customers, 'index']);
@@ -80,6 +83,17 @@ Flight::route('POST /commandes/@id:[0-9]+/lignes', [$orders, 'addLine']);
 Flight::route('POST /commandes/@id:[0-9]+/lignes/@line:[0-9]+/modifier', [$orders, 'updateLine']);
 Flight::route('POST /commandes/@id:[0-9]+/lignes/@line:[0-9]+/supprimer', [$orders, 'deleteLine']);
 
+// Profil (tout utilisateur connecté)
+Flight::route('GET /profil', [$profile, 'show']);
+Flight::route('POST /profil', [$profile, 'update']);
+Flight::route('POST /profil/mot-de-passe', [$profile, 'updatePassword']);
+
+// Corbeille (administrateur)
+Flight::route('GET /corbeille', [$trash, 'index']);
+Flight::route('POST /corbeille/@type:clients|produits|commandes/@id:[0-9]+/restaurer', [$trash, 'restore']);
+Flight::route('GET /corbeille/@type:clients|produits|commandes/@id:[0-9]+/supprimer', [$trash, 'confirmDelete']);
+Flight::route('POST /corbeille/@type:clients|produits|commandes/@id:[0-9]+/supprimer', [$trash, 'destroy']);
+
 // Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)
 Flight::map('notFound', function () {
     App\Support\View::render('errors/404', ['title' => 'Introuvable'], 404);
@@ -93,11 +107,10 @@ Flight::route('GET /logout', [$auth, 'logout']);
 Flight::map('error', function (Throwable $e) {
     error_log((string) $e); // l'erreur complète reste dans la console du serveur
 
-    // En local (php -S), on affiche aussi le message pour pouvoir corriger
-    $isLocal = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
-
+    // Aucune trace technique pour l'utilisateur. Pour déboguer, lancer le serveur avec
+    // APP_DEBUG=1 : le message s'affiche alors sous l'illustration.
     App\Support\View::render('errors/500', [
         'title' => 'Erreur serveur',
-        'detail' => $isLocal ? $e->getMessage() : null,
+        'detail' => getenv('APP_DEBUG') === '1' ? $e->getMessage() : null,
     ], 500);
 });

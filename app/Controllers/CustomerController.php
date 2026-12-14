@@ -40,9 +40,8 @@ class CustomerController
         }
 
 
-        BackUrl::remember('/commandes');   // dans OrderController
-        BackUrl::remember('/produits');    // dans ProductController
-        BackUrl::remember('/clients');     // dans CustomerController
+        // Retient l'adresse de la liste pour le lien « Retour à la liste »
+        BackUrl::remember('/clients');
 
         View::render('clients/index', [
             'title' => 'Clients',

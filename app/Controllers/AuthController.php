@@ -52,6 +52,7 @@ class AuthController
         unset($user['password']);
 
         $_SESSION['user'] = $user;
+        Flash::set('success', 'Bienvenue ' . $user['name'] . ', vous êtes connecté.');
 
         header('Location: ' . $this->homeFor($user));
         exit;
@@ -136,6 +137,11 @@ class AuthController
         }
 
         session_destroy();
+
+        // Nouvelle session vide, juste pour afficher le message sur la page de connexion
+        session_start();
+        session_regenerate_id(true);
+        Flash::set('success', 'Vous êtes déconnecté.');
 
         header('Location: /login');
         exit;

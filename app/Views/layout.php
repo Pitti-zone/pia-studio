@@ -49,8 +49,16 @@ $isActive = fn (string $prefix): string => str_starts_with($path, $prefix) ? ' i
                     <li><a href="/commandes" class="nav__link glow<?= $isActive('/commandes') ?>"><svg class="icon"><use href="#i-receipt"/></svg><span>Commandes</span></a></li>
                 </ul>
 
+                <?php if (Auth::hasRole('administrator')): ?>
+                <p class="nav__title">Administration</p>
+                <ul>
+                    <li><a href="/corbeille" class="nav__link glow<?= $isActive('/corbeille') ?>"><svg class="icon"><use href="#i-trash"/></svg><span>Corbeille</span></a></li>
+                </ul>
+                <?php endif; ?>
+
                 <p class="nav__title">Compte</p>
                 <ul>
+                    <li><a href="/profil" class="nav__link glow<?= $isActive('/profil') ?>"><svg class="icon"><use href="#i-settings"/></svg><span>Mon profil</span></a></li>
                     <li><a href="/logout" class="nav__link glow"><svg class="icon"><use href="#i-logout"/></svg><span>Déconnexion</span></a></li>
                 </ul>
             </nav>
@@ -71,9 +79,15 @@ $isActive = fn (string $prefix): string => str_starts_with($path, $prefix) ? ' i
                 </button>
 
                 <nav class="breadcrumbs" aria-label="Fil d'Ariane">
-                    <span>Studio</span>
-                    <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-                    <span aria-current="page"><?= View::e($title) ?></span>
+                    <a class="link" href="<?= Auth::hasRole('manager', 'administrator') ? '/dashboard' : '/clients' ?>">Studio</a>
+                    <?php foreach (\App\Support\Breadcrumbs::fromPath($path, $title) as $crumb): ?>
+                        <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                        <?php if ($crumb['url'] !== null): ?>
+                            <a class="link" href="<?= View::e($crumb['url']) ?>"><?= View::e($crumb['label']) ?></a>
+                        <?php else: ?>
+                            <span aria-current="page"><?= View::e($crumb['label']) ?></span>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                 </nav>
 
                 <form class="search glow" method="GET" action="/clients" role="search">

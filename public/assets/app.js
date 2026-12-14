@@ -53,7 +53,9 @@ document.querySelectorAll('[data-auto-submit]').forEach(function (field) {
         if (page) page.value = 1;
         field.form.submit();
     });
-    // Validation côté client (formulaires marqués data-validate).
+});
+
+// Validation côté client (formulaires marqués data-validate).
 // Elle reprend les règles du serveur (required, maxlength, min, max, pattern…)
 // pour prévenir plus tôt. Le serveur revérifie TOUT de toute façon.
 (function () {
@@ -144,5 +146,3 @@ document.querySelectorAll('[data-auto-submit]').forEach(function (field) {
         if (el.getAttribute('aria-invalid') === 'true' && el.checkValidity()) showError(el, '');
     });
 })();
-
-});

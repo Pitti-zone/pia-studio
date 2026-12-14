@@ -18,6 +18,14 @@ class Access
         ['POST', '#^/inscription$#',              null],
         ['GET',  '#^/logout$#',                   null],
 
+        // Corbeille et suppression définitive : administrateur seulement
+        ['GET',  '#^/corbeille(/.*)?$#',          ['administrator']],
+        ['POST', '#^/corbeille(/.*)?$#',          ['administrator']],
+
+        // Profil : tout utilisateur connecté (nom, email, mot de passe ; jamais le rôle)
+        ['GET',  '#^/profil$#',                   self::ALL],
+        ['POST', '#^/profil(/mot-de-passe)?$#',   self::ALL],
+
         // Tableau de bord : gestionnaire et administrateur
         ['GET',  '#^/dashboard$#',                self::MANAGERS],
 

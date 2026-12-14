@@ -12,7 +12,8 @@ class Product
     // $categoryId donné : seulement les produits de cette catégorie.
     public function all(?int $categoryId = null): array
     {
-        $where = $categoryId === null ? '' : 'WHERE p.category_id = :category';
+        // Les produits supprimés (deleted_at rempli) n'apparaissent jamais
+        $where = 'WHERE p.deleted_at IS NULL' . ($categoryId === null ? '' : ' AND p.category_id = :category');
 
         $stmt = $this->db->prepare(
             "SELECT p.id, p.name, p.type, p.price, p.stock, p.is_active,
@@ -33,7 +34,7 @@ class Product
             'SELECT p.*, c.name AS category_name
              FROM products p
              JOIN categories c ON c.id = p.category_id
-             WHERE p.id = ?'
+             WHERE p.id = ? AND p.deleted_at IS NULL'
         );
         $stmt->execute([$id]);
         return $stmt->fetch() ?: null;
