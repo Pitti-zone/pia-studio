@@ -17,6 +17,10 @@ class Access
         ['GET',  '#^/inscription$#',              null],
         ['POST', '#^/inscription$#',              null],
         ['GET',  '#^/logout$#',                   null],
+        ['GET',  '#^/mot-de-passe-oublie$#',      null],
+        ['POST', '#^/mot-de-passe-oublie$#',      null],
+        ['GET',  '#^/reinitialiser/[a-f0-9]{64}$#', null],
+        ['POST', '#^/reinitialiser/[a-f0-9]{64}$#', null],
 
         // Tableau de bord : gestionnaire et administrateur
         ['GET',  '#^/dashboard$#',                self::MANAGERS],

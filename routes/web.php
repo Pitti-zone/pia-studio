@@ -1,6 +1,7 @@
 <?php
 
 use App\Controllers\AuthController;
+use App\Controllers\PasswordController;
 use App\Controllers\CustomerController;
 use App\Controllers\ProductController;
 use App\Controllers\OrderController;
@@ -82,6 +83,14 @@ Flight::map('notFound', function () {
 
 // Déconnexion
 Flight::route('GET /logout', [$auth, 'logout']);
+
+
+// Mot de passe oublié
+$password = new PasswordController();
+Flight::route('GET /mot-de-passe-oublie', [$password, 'showForgot']);
+Flight::route('POST /mot-de-passe-oublie', [$password, 'sendLink']);
+Flight::route('GET /reinitialiser/@token:[a-f0-9]{64}', [$password, 'showReset']);
+Flight::route('POST /reinitialiser/@token:[a-f0-9]{64}', [$password, 'reset']);
 
 
 // Page 500 pour toute erreur inattendue (exception PHP, erreur SQL…)
