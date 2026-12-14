@@ -24,7 +24,7 @@
 <a href="/clients/nouveau">+ Nouveau client</a>
 
 <form method="GET" action="/clients">
-    <input type="search" name="q" value="<?= View::e($search) ?>" placeholder="Rechercher…">
+    <input type="search" name="q" value="<?= View::e($search) ?>" placeholder="Rechercher…" data-auto-search>
     <input type="hidden" name="sort" value="<?= View::e($sort) ?>">
     <input type="hidden" name="dir" value="<?= View::e(strtolower($direction)) ?>">
     <button type="submit">Rechercher</button>

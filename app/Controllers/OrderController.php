@@ -13,6 +13,10 @@ class OrderController
 {
         // Nombre de lignes proposées dans le formulaire
     private const LINE_ROWS = 5;
+
+    
+    // Commandes par page dans la liste
+    private const PER_PAGE = 20;
     
     // Rôles qui voient et gèrent toutes les commandes
     private const MANAGER_ROLES = ['manager', 'administrator'];
@@ -22,17 +26,41 @@ class OrderController
         return new Order(Flight::db());
     }
 
-    // GET /commandes : liste des commandes
+    // GET /commandes : liste triée et paginée
     public function index(): void
     {
-               $user = Auth::requireLogin();
+        $user = Auth::requireLogin();
+
+        // Paramètres lus dans l'adresse : ?q=...&sort=...&dir=...&page=...
+        $search = trim((string) ($_GET['q'] ?? ''));
+        $sort = array_key_exists($_GET['sort'] ?? '', Order::SORTABLE) ? $_GET['sort'] : 'date';
+        $direction = strtolower($_GET['dir'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
+        $page = max(1, (int) ($_GET['page'] ?? 1));
 
         // Un simple utilisateur ne voit que ses commandes
-        $onlyUserId = Auth::hasRole(...self::MANAGER_ROLES) ? null : (int) $user['id'];
+        $filters = [
+            'user_id' => Auth::hasRole(...self::MANAGER_ROLES) ? null : (int) $user['id'],
+            'q' => $search,
+        ];
+
+        $result = $this->orders()->paginate($filters, $sort, $direction, $page, self::PER_PAGE);
+        $pages = max(1, (int) ceil($result['total'] / self::PER_PAGE));
+
+        // Page trop grande : on revient à la dernière
+        if ($page > $pages) {
+            $page = $pages;
+            $result = $this->orders()->paginate($filters, $sort, $direction, $page, self::PER_PAGE);
+        }
 
         View::render('commandes/index', [
             'title' => 'Commandes',
-            'orders' => $this->orders()->all($onlyUserId),
+            'orders' => $result['items'],
+            'total' => $result['total'],
+            'search' => $search,
+            'sort' => $sort,
+            'direction' => $direction,
+            'page' => $page,
+            'pages' => $pages,
         ]);
     }
 

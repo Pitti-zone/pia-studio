@@ -3,21 +3,52 @@ use App\Models\Order;
 use App\Support\View;
 
 $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
+
+// Construit une adresse de la liste en gardant recherche, tri et page
+$url = function (array $changes) use ($search, $sort, $direction, $page): string {
+    $params = array_merge(
+        ['q' => $search, 'sort' => $sort, 'dir' => strtolower($direction), 'page' => $page],
+        $changes
+    );
+    return '/commandes?' . http_build_query(array_filter($params, fn ($v) => $v !== '' && $v !== null));
+};
+
+// En-tête cliquable : un clic trie, un second clic inverse
+$sortLink = function (string $column, string $label) use ($url, $sort, $direction): string {
+    $isCurrent = $sort === $column;
+    $nextDir = $isCurrent && $direction === 'ASC' ? 'desc' : 'asc';
+    $arrow = $isCurrent ? ($direction === 'ASC' ? ' ▲' : ' ▼') : '';
+    return '<a href="' . View::e($url(['sort' => $column, 'dir' => $nextDir, 'page' => 1])) . '">'
+        . View::e($label) . $arrow . '</a>';
+};
 ?>
-<h1>Commandes (<?= count($orders) ?>)</h1>
+<h1>Commandes (<?= $total ?>)</h1>
 <a href="/commandes/nouveau">+ Nouvelle commande</a>
 
+<form method="GET" action="/commandes">
+    <input type="search" name="q" value="<?= View::e($search) ?>"
+           placeholder="Numéro ou client…" aria-label="Rechercher une commande" data-auto-search>
+    <input type="hidden" name="sort" value="<?= View::e($sort) ?>">
+    <input type="hidden" name="dir" value="<?= View::e(strtolower($direction)) ?>">
+    <button type="submit">Rechercher</button>
+</form>
+
 <?php if (!$orders): ?>
-    <p>Aucune commande pour le moment.</p>
+    <?php if ($search !== ''): ?>
+        <p>Aucune commande ne correspond à « <?= View::e($search) ?> ».</p>
+        <a href="/commandes">Voir toutes les commandes</a>
+    <?php else: ?>
+        <p>Aucune commande pour le moment.</p>
+    <?php endif; ?>
 <?php else: ?>
     <table>
         <thead>
             <tr>
-                <th>Numéro</th>
-                <th>Date</th>
-                <th>Client</th>
-                <th>Statut</th>
-                <th>Total</th>
+                <th><?= $sortLink('number', 'Numéro') ?></th>
+                <th><?= $sortLink('date', 'Date') ?></th>
+                <th><?= $sortLink('customer', 'Client') ?></th>
+                <th><?= $sortLink('status', 'Statut') ?></th>
+                <th><?= $sortLink('total', 'Total') ?></th>
                 <th>Créée par</th>
             </tr>
         </thead>
@@ -34,4 +65,16 @@ $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
             <?php endforeach; ?>
         </tbody>
     </table>
+
+    <?php if ($pages > 1): ?>
+        <nav>
+            <?php if ($page > 1): ?>
+                <a href="<?= View::e($url(['page' => $page - 1])) ?>">« Précédent</a>
+            <?php endif; ?>
+            Page <?= $page ?> sur <?= $pages ?>
+            <?php if ($page < $pages): ?>
+                <a href="<?= View::e($url(['page' => $page + 1])) ?>">Suivant »</a>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
 <?php endif; ?>

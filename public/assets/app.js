@@ -9,4 +9,28 @@ document.addEventListener('submit', function (event) {
         button.disabled = true;
         button.textContent = 'Envoi…';
     }
+
+    
+// Recherche avec délai de déclenchement : la liste se met à jour
+// 400 ms après la dernière frappe (pas une requête à chaque lettre)
+document.querySelectorAll('input[data-auto-search]').forEach(function (input) {
+    var timer = null;
+    var lastValue = input.value;
+
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            if (input.value.trim() === lastValue.trim()) return; // rien n'a changé
+            var page = input.form.querySelector('input[name="page"]');
+            if (page) page.value = 1; // nouvelle recherche : retour page 1
+            input.form.submit();
+        }, 400);
+    });
+
+    // Après le rechargement, on garde le curseur à la fin du texte tapé
+    if (input.value !== '') {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+    }
+});
 });
