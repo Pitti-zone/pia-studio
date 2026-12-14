@@ -19,7 +19,7 @@ INSERT INTO products (category_id, name, description, type, price, stock) VALUES
 (4, 'Impression flyer', 'Impression de flyers', 'product', 500, 2000);
 
 INSERT INTO orders (customer_id, order_number, status, total, notes) VALUES
-(1, 'PIA-2026-001', 'in_progress', 230000, 'Commande de démonstration');
+(1, 'PIA-2026-001', 'validated', 230000, 'Commande de démonstration');
 
 INSERT INTO order_lines (order_id, product_id, description, quantity, unit_price, subtotal) VALUES
 (1, 1, 'Création de logo', 1, 150000, 150000),
