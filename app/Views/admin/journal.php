@@ -14,6 +14,7 @@ $tone = fn (string $action): string => match (true) {
     str_starts_with($action, 'login.failed'), $action === 'purge' => 'cancelled',
     str_ends_with($action, '.delete'), $action === 'order.cancel' => 'prospect',
     str_starts_with($action, 'password'), $action === 'role.change' => 'validated',
+    $action === 'restore', str_starts_with($action, 'email.') => 'actif',
     default => 'draft',
 };
 

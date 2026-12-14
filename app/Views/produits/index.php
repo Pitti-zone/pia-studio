@@ -19,23 +19,37 @@ $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
   <?php endif; ?>
 </section>
 
-<form method="GET" action="/produits">
-    <label for="categorie">Catégorie</label>
-    <select id="categorie" name="categorie" data-auto-submit>
-        <option value="">Toutes</option>
-        <?php foreach ($categories as $c): ?>
-            <option value="<?= (int) $c['id'] ?>" <?= $category === (int) $c['id'] ? 'selected' : '' ?>><?= View::e($c['name']) ?></option>
-        <?php endforeach; ?>
-    </select>
-    <button type="submit">Filtrer</button>
-</form>
+<?php if ($lowStock): ?>
+  <p class="alert alert--warning reveal" role="status">
+    <svg class="icon"><use href="#i-alert"/></svg>
+    Produits en stock bas : moins de <?= (int) $lowStockThreshold ?> unités.
+    <a class="link" href="/produits">Voir tout le catalogue</a>
+  </p>
+<?php endif; ?>
 
 <section class="panel reveal" style="--d:.08s">
+  <form class="filters" method="GET" action="/produits">
+    <label class="select select--sm glow">
+      <svg class="icon"><use href="#i-filter"/></svg>
+      <span class="sr-only">Catégorie</span>
+      <select id="categorie" name="categorie" data-auto-submit>
+        <option value="">Toutes les catégories</option>
+        <?php foreach ($categories as $c): ?>
+          <option value="<?= (int) $c['id'] ?>" <?= $category === (int) $c['id'] ? 'selected' : '' ?>><?= View::e($c['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <?php if ($lowStock): ?><input type="hidden" name="stock" value="bas"><?php endif; ?>
+    <a class="chip chip--alert<?= $lowStock ? ' is-active' : '' ?>" href="/produits?<?= View::e(http_build_query(array_filter(['categorie' => $category, 'stock' => $lowStock ? null : 'bas']))) ?>">
+      <svg class="icon"><use href="#i-alert"/></svg> Stock bas
+    </a>
+    <noscript><button class="btn-ghost btn-ghost--sm" type="submit">Filtrer</button></noscript>
+  </form>
   <?php if (!$products): ?>
     <div class="empty">
       <span class="empty__icon"><svg class="icon"><use href="#i-briefcase"/></svg></span>
-      <?php if ($category !== null): ?>
-        <strong>Aucun produit dans cette catégorie.</strong>
+      <?php if ($category !== null || $lowStock): ?>
+        <strong><?= $lowStock ? 'Aucun produit en stock bas.' : 'Aucun produit dans cette catégorie.' ?></strong>
         <p><a class="link" href="/produits">Voir tous les produits</a></p>
       <?php else: ?>
         <strong>Aucun produit pour le moment.</strong>

@@ -36,6 +36,36 @@ class Order
     // Statuts depuis lesquels le gestionnaire peut annuler
     public const CANCELLABLE = ['draft', 'validated'];
 
+    /**
+     * Qui peut faire quel changement de statut (vérifié côté serveur, voir canChangeStatus) :
+     * - 'owner'    : l'auteur de la commande ;
+     * - 'managers' : gestionnaire ou administrateur.
+     */
+    public const TRANSITION_RIGHTS = [
+        'draft>validated'     => ['owner', 'managers'], // l'auteur valide son brouillon
+        'validated>delivered' => ['managers'],          // la livraison est constatée par le studio
+        'draft>cancelled'     => ['managers'],
+        'validated>cancelled' => ['managers'],
+    ];
+
+    // Seuil de retard quand aucune date de livraison n'est prévue (jours après la commande)
+    public const LATE_AFTER_DAYS = 7;
+
+    // Condition SQL « commande en retard » (alias de table : o)
+    public const LATE_SQL = "o.status IN ('draft', 'validated')
+        AND COALESCE(o.due_date, date(o.order_date, '+7 days')) < date('now')";
+
+    // Vrai si $user a le droit de faire passer $order de son statut actuel à $to
+    public static function canChangeStatus(array $order, string $to, array $user): bool
+    {
+        $rights = self::TRANSITION_RIGHTS[$order['status'] . '>' . $to] ?? [];
+        $isManager = in_array($user['role'], ['manager', 'administrator'], true);
+        $isOwner = (int) $order['user_id'] === (int) $user['id'];
+
+        return ($isManager && in_array('managers', $rights, true))
+            || ($isOwner && in_array('owner', $rights, true));
+    }
+
 
     public function __construct(private PDO $db) {}
 
@@ -107,6 +137,11 @@ class Order
         } elseif (($filters['status'] ?? '') !== '') {
             $conditions[] = 'o.status = :status';
             $params['status'] = $filters['status'];
+        }
+
+        // Commandes en retard (lien « Voir la liste » de l'alerte du tableau de bord)
+        if (!empty($filters['late'])) {
+            $conditions[] = '(' . self::LATE_SQL . ')';
         }
 
         // Filtre par période (dates au format AAAA-MM-JJ, bornes incluses)
@@ -201,6 +236,7 @@ class Order
             );
             $stmt->execute([$customerId, $userId, $number, $notes]);
             $orderId = (int) $this->db->lastInsertId();
+            $this->addHistory($orderId, null, 'draft', $userId);
 
             foreach ($lines as $line) {
                 $this->addLine($orderId, $line['product_id'], $line['quantity']);
@@ -289,14 +325,73 @@ class Order
 
         // Change le statut seulement si la commande est toujours dans le statut attendu.
     // Renvoie false si quelqu'un l'a changé entre-temps.
-    public function changeStatus(int $id, string $from, string $to): bool
+    public function changeStatus(int $id, string $from, string $to, ?int $userId = null): bool
     {
+        // Statut + historique dans la même transaction : jamais l'un sans l'autre
+        $this->db->beginTransaction();
         $stmt = $this->db->prepare(
             'UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP
              WHERE id = ? AND status = ?'
         );
         $stmt->execute([$to, $id, $from]);
-        return $stmt->rowCount() === 1;
+
+        if ($stmt->rowCount() !== 1) {
+            $this->db->rollBack();
+            return false;
+        }
+
+        $this->addHistory($id, $from, $to, $userId);
+        $this->db->commit();
+        return true;
+    }
+
+    private function addHistory(int $orderId, ?string $from, string $to, ?int $userId): void
+    {
+        $this->db->prepare(
+            'INSERT INTO order_status_history (order_id, old_status, new_status, user_id) VALUES (?, ?, ?, ?)'
+        )->execute([$orderId, $from, $to, $userId]);
+    }
+
+    // Historique d'une commande, du plus ancien au plus récent
+    public function history(int $orderId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT h.old_status, h.new_status, h.created_at, u.name AS user_name
+             FROM order_status_history h
+             LEFT JOIN users u ON u.id = h.user_id
+             WHERE h.order_id = ?
+             ORDER BY h.created_at, h.id'
+        );
+        $stmt->execute([$orderId]);
+        return $stmt->fetchAll();
+    }
+
+    // Auteur de la commande avec sa préférence de notification (null si compte supprimé)
+    public function ownerWithPreferences(int $orderId): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT u.id, u.name, u.email, COALESCE(p.notifications, 1) AS notifications
+             FROM orders o
+             JOIN users u ON u.id = o.user_id
+             LEFT JOIN user_preferences p ON p.user_id = u.id
+             WHERE o.id = ?'
+        );
+        $stmt->execute([$orderId]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // Nombre de commandes en retard (draft/validated, date de livraison dépassée)
+    public function lateCount(?int $userId = null): int
+    {
+        $sql = 'SELECT COUNT(*) FROM orders o WHERE o.deleted_at IS NULL AND ' . self::LATE_SQL;
+        $params = [];
+        if ($userId !== null) {
+            $sql .= ' AND o.user_id = ?';
+            $params[] = $userId;
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
     }
 
         // Suppression logique : on remplit deleted_at au lieu d'effacer la ligne

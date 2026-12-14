@@ -2,7 +2,11 @@
 
 namespace App\Controllers;
 
+use App\Models\EmailVerification;
+use App\Models\Preference;
 use App\Models\User;
+use App\Support\AccountMail;
+use App\Support\Lang;
 use App\Support\Auth;
 use App\Support\Csrf;
 use App\Support\Flash;
@@ -68,13 +72,27 @@ class ProfileController
             return;
         }
 
-        $this->users()->updateProfile((int) $user['id'], $data['name'], $data['email']);
+        $emailChanged = mb_strtolower($data['email']) !== mb_strtolower($user['email']);
+        $verifications = new EmailVerification(Flight::db());
 
-        // La session garde le nom affiché dans le menu : on la met à jour (sans toucher au rôle)
+        if ($emailChanged && $verifications->tooManyRequests((int) $user['id'])) {
+            $errors['email'] = 'Trop de demandes de vérification. Réessayez dans une heure.';
+            $this->render($data, $user['role'], $errors, [], 429);
+            return;
+        }
+
+        // Le nom change tout de suite. L'adresse, elle, ne change qu'après confirmation :
+        // on garde l'ancienne et on envoie un lien à la NOUVELLE adresse.
+        $this->users()->updateProfile((int) $user['id'], $data['name'], $user['email']);
         $_SESSION['user']['name'] = $data['name'];
-        $_SESSION['user']['email'] = $data['email'];
 
-        Flash::set('success', 'Profil mis à jour.');
+        if ($emailChanged) {
+            AccountMail::verification((int) $user['id'], $data['name'], $data['email'], true);
+            Flash::set('success', 'Profil mis à jour. Un lien de confirmation a été envoyé à ' . $data['email']
+                . ' : votre adresse actuelle reste active jusqu’à la confirmation.');
+        } else {
+            Flash::set('success', 'Profil mis à jour.');
+        }
         Flight::redirect('/profil');
     }
 
@@ -110,14 +128,38 @@ class ProfileController
         Flight::redirect('/profil');
     }
 
+    // POST /profil/preferences : langue et notifications, enregistrées en base
+    public function updatePreferences(): void
+    {
+        $user = $this->currentUser();
+        Csrf::check();
+
+        $locale = (string) ($_POST['locale'] ?? 'fr');
+        if (!array_key_exists($locale, Lang::LOCALES)) {
+            $locale = 'fr'; // valeur inconnue envoyée à la main : on garde la langue par défaut
+        }
+        $notifications = ($_POST['notifications'] ?? '') === '1';
+
+        (new Preference(Flight::db()))->save((int) $user['id'], $locale, $notifications);
+        $_SESSION['prefs'] = ['locale' => $locale, 'notifications' => $notifications ? 1 : 0];
+
+        Flash::set('success', Lang::t('prefs.saved'));
+        Flight::redirect('/profil');
+    }
+
     private function render(array $profile, string $role, array $errors, array $passwordErrors, int $status = 200): void
     {
+        $id = (int) Auth::user()['id'];
+
         View::render('profil', [
             'title' => 'Mon profil',
             'profile' => $profile,
             'role' => $role,
             'errors' => $errors,
             'passwordErrors' => $passwordErrors,
+            'pendingEmail' => (new EmailVerification(Flight::db()))->pendingEmail($id),
+            'verified' => !empty(Auth::user()['email_verified_at']),
+            'prefs' => (new Preference(Flight::db()))->get($id),
         ], $status);
     }
 }

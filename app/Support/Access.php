@@ -21,9 +21,15 @@ class Access
         ['POST', '#^/mot-de-passe-oublie$#',      null],
         ['GET',  '#^/reinitialiser/[a-f0-9]{64}$#', null],
         ['POST', '#^/reinitialiser/[a-f0-9]{64}$#', null],
+        ['GET',  '#^/email/verifier/[a-f0-9]{64}$#', null],
+
+        // Vérification de l'adresse : tout utilisateur connecté
+        ['GET',  '#^/email/a-verifier$#',         self::ALL],
+        ['POST', '#^/email/renvoyer$#',           self::ALL],
 
                 // Journal : administrateur seulement
         ['GET',  '#^/admin(/.*)?$#',              ['administrator']],
+        ['POST', '#^/admin(/.*)?$#',              ['administrator']],
         
         // Corbeille et suppression définitive : administrateur seulement
         ['GET',  '#^/corbeille(/.*)?$#',          ['administrator']],
@@ -31,7 +37,7 @@ class Access
 
         // Profil : tout utilisateur connecté (nom, email, mot de passe ; jamais le rôle)
         ['GET',  '#^/profil$#',                   self::ALL],
-        ['POST', '#^/profil(/mot-de-passe)?$#',   self::ALL],
+        ['POST', '#^/profil(/mot-de-passe|/preferences)?$#', self::ALL],
 
         // Tableau de bord : gestionnaire et administrateur
         ['GET',  '#^/dashboard$#',                self::MANAGERS],
@@ -64,11 +70,25 @@ class Access
         ['POST', '#^/commandes(/.*)?$#',          self::ALL],
     ];
 
+    // Pages encore accessibles tant que l'adresse e-mail n'est pas vérifiée
+    private const UNVERIFIED_ALLOWED = '#^/(email/|profil|logout$|login$|$)#';
+
     // Appelé avant chaque requête
     public static function check(): void
     {
         $method = $_SERVER['REQUEST_METHOD'];
         $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+        self::refreshSessionUser();
+
+        // Adresse non vérifiée : accès limité (voir VerificationController)
+        $user = Auth::user();
+        if ($user !== null && array_key_exists('email_verified_at', $user) && $user['email_verified_at'] === null
+            && !preg_match(self::UNVERIFIED_ALLOWED, $path)) {
+            Flash::set('error', 'Vérifiez d’abord votre adresse e-mail pour accéder à cette page.');
+            header('Location: /email/a-verifier');
+            exit;
+        }
 
         foreach (self::RULES as [$ruleMethod, $pattern, $roles]) {
             if ($ruleMethod === $method && preg_match($pattern, $path)) {
@@ -81,5 +101,28 @@ class Access
 
         // Route absente du tableau : on refuse par défaut si personne n'est connecté
         Auth::requireLogin();
+    }
+
+    /**
+     * Relit le compte en base à chaque requête : un changement de rôle par l'administrateur
+     * (ou une vérification d'adresse faite dans un autre navigateur) s'applique tout de suite.
+     * Compte supprimé entre-temps : la session est vidée.
+     */
+    private static function refreshSessionUser(): void
+    {
+        $user = Auth::user();
+        if ($user === null) {
+            return;
+        }
+
+        $stmt = \Flight::db()->prepare('SELECT id, name, email, role, email_verified_at FROM users WHERE id = ?');
+        $stmt->execute([(int) $user['id']]);
+        $fresh = $stmt->fetch();
+
+        if ($fresh === false) {
+            unset($_SESSION['user'], $_SESSION['prefs']);
+            return;
+        }
+        $_SESSION['user'] = $fresh;
     }
 }

@@ -104,3 +104,50 @@ a.chip{text-decoration:none}
 /* ===== Journal ===== */
 @media (max-width:767.98px){.filters .select{flex:1 1 100%}.filters .select select{min-width:0;width:100%}}
 .journal__details{color:#6f6882;font-size:.85rem;overflow-wrap:anywhere}
+/* ===== Niveau 3 : alertes, historique, réseau ===== */
+.alert--info{color:#5b21b6;background:rgba(123,47,247,.08);border-color:rgba(123,47,247,.22)}
+.alert--warning{color:#b45309;background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3)}
+.alert--info .link,.alert--warning .link{margin-left:auto}
+.field__note{margin-top:.4rem;padding-left:1rem;font-size:.8rem;color:#6f6882}
+
+/* Pastille d'alerte (Stock bas, En retard) */
+.chip--alert{color:#c2410c}
+.chip--alert .icon{width:1rem;height:1rem}
+.chip--alert.is-active{color:#fff;background:#c2410c}
+
+/* Alertes du tableau de bord */
+.alerts{display:flex;flex-direction:column;gap:.75rem;margin-bottom:1.25rem;padding:1.1rem 1.25rem}
+.alerts__title{display:flex;align-items:center;gap:.5rem;margin:0;font-size:1rem}
+.alerts__title .icon{width:1.1rem;height:1.1rem;color:#7b2ff7}
+.alerts__list{display:flex;flex-direction:column;gap:.55rem;margin:0;padding:0;list-style:none}
+.alerts__item{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:0;padding:.7rem 1rem;font-size:.92rem;border:1px solid transparent;border-radius:14px}
+.alerts__item .icon{flex:none;width:1.1rem;height:1.1rem}
+.alerts__item .link{margin-left:auto;font-weight:600}
+.alerts__item--warning{color:#b45309;background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3)}
+.alerts__item--danger{color:#e5484d;background:rgba(229,72,77,.08);border-color:rgba(229,72,77,.25)}
+.alerts__item--ok{color:#138a5a;background:rgba(47,182,124,.1);border-color:rgba(47,182,124,.25)}
+
+/* Historique des statuts d'une commande */
+.timeline{position:relative;display:flex;flex-direction:column;gap:1rem;margin:0;padding:0 0 0 1.4rem;list-style:none}
+.timeline::before{content:"";position:absolute;top:.4rem;bottom:.4rem;left:.38rem;width:2px;background:rgba(123,47,247,.15);border-radius:2px}
+.timeline__item{position:relative}
+.timeline__dot{position:absolute;top:.3rem;left:-1.4rem;width:.8rem;height:.8rem;background:#fff;border:3px solid #7b2ff7;border-radius:50%}
+.timeline__item--validated .timeline__dot{border-color:#ff5a1f}
+.timeline__item--delivered .timeline__dot{border-color:#2fb67c}
+.timeline__item--cancelled .timeline__dot{border-color:#e5484d}
+.timeline__title{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:0;font-weight:600;font-size:.92rem}
+.timeline__title .icon{width:.9rem;height:.9rem;color:#6f6882}
+.timeline__meta{margin:.15rem 0 0;font-size:.8rem;color:#6f6882}
+
+/* Bandeau de perte de connexion (network.js) */
+.net-banner{position:fixed;z-index:200;left:50%;top:1rem;display:flex;align-items:center;gap:.75rem;width:min(640px,calc(100% - 2rem));padding:.85rem 1rem;color:#fff;background:#0b0a10;border-radius:18px;box-shadow:0 18px 40px -12px rgba(11,10,16,.45);transform:translateX(-50%)}
+.net-banner[hidden]{display:none}
+.net-banner .icon{flex:none;width:1.2rem;height:1.2rem;color:#ffb020}
+.net-banner__text{flex:1;font-size:.9rem;line-height:1.4}
+.net-banner__retry{flex:none;padding:.5rem .95rem;font:inherit;font-size:.85rem;font-weight:600;color:#0b0a10;background:#fff;border:0;border-radius:999px;cursor:pointer}
+.net-banner__retry:disabled{opacity:.6;cursor:wait}
+@media (max-width:520px){.net-banner{flex-wrap:wrap}.net-banner__retry{width:100%}}
+
+/* Gestion des rôles : sélecteur + bouton côte à côte */
+.table .filters{flex-wrap:nowrap;margin:0;padding:0;gap:.5rem}
+@media (max-width:720px){.table .filters{flex-wrap:wrap}}

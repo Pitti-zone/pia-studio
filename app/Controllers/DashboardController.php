@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Order;
+use App\Models\Product;
 use App\Support\Auth;
 use App\Support\View;
 use Flight;
@@ -59,6 +60,10 @@ class DashboardController
             'todayStats' => $todayStats,
             'chart' => $chart,
             'byMonth' => $byMonth,
+            // Alertes calculées en SQL (indépendantes de la période choisie)
+            'lowStock' => (new Product(Flight::db()))->lowStockCount(),
+            'lowStockThreshold' => Product::LOW_STOCK,
+            'lateOrders' => $orders->lateCount(),
         ]);
     }
 

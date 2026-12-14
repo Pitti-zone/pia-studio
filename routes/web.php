@@ -9,6 +9,8 @@ use App\Controllers\OrderController;
 use App\Controllers\DashboardController;
 use App\Controllers\ProfileController;
 use App\Controllers\TrashController;
+use App\Controllers\UserAdminController;
+use App\Controllers\VerificationController;
 use App\Support\Auth;
 use App\Support\View;
 use App\Support\Access;
@@ -89,6 +91,7 @@ Flight::route('POST /commandes/@id:[0-9]+/lignes/@line:[0-9]+/supprimer', [$orde
 Flight::route('GET /profil', [$profile, 'show']);
 Flight::route('POST /profil', [$profile, 'update']);
 Flight::route('POST /profil/mot-de-passe', [$profile, 'updatePassword']);
+Flight::route('POST /profil/preferences', [$profile, 'updatePreferences']);
 
 // Corbeille (administrateur)
 Flight::route('GET /corbeille', [$trash, 'index']);
@@ -115,6 +118,17 @@ Flight::route('POST /reinitialiser/@token:[a-f0-9]{64}', [$password, 'reset']);
 
 // Journal des actions sensibles (administrateur)
 Flight::route('GET /admin/journal', [new AuditController(), 'index']);
+
+// Gestion des rôles (administrateur)
+$userAdmin = new UserAdminController();
+Flight::route('GET /admin/utilisateurs', [$userAdmin, 'index']);
+Flight::route('POST /admin/utilisateurs/@id:[0-9]+/role', [$userAdmin, 'changeRole']);
+
+// Vérification de l'adresse e-mail
+$verification = new VerificationController();
+Flight::route('GET /email/a-verifier', [$verification, 'notice']);
+Flight::route('POST /email/renvoyer', [$verification, 'resend']);
+Flight::route('GET /email/verifier/@token:[a-f0-9]{64}', [$verification, 'verify']);
 
 // Page 500 pour toute erreur inattendue (exception PHP, erreur SQL…)
 Flight::map('error', function (Throwable $e) {

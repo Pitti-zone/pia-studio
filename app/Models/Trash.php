@@ -19,9 +19,10 @@ class Trash
 {
     // Type dans l'adresse => [table, libellé]
     public const TYPES = [
-        'clients' => ['customers', 'client'],
-        'produits' => ['products', 'produit'],
-        'commandes' => ['orders', 'commande'],
+        // type d'adresse => [table, libellé, type de cible dans le journal]
+        'clients' => ['customers', 'client', 'customer'],
+        'produits' => ['products', 'produit', 'product'],
+        'commandes' => ['orders', 'commande', 'order'],
     ];
 
     public function __construct(private PDO $db) {}
@@ -52,6 +53,7 @@ class Trash
     {
         return $this->db->query(
             "SELECT o.id, o.order_number || ' (' || c.name || ')' AS label, o.deleted_at,
+                    c.deleted_at AS customer_deleted_at,
                     (SELECT COUNT(*) FROM order_lines l WHERE l.order_id = o.id) AS linked
              FROM orders o
              JOIN customers c ON c.id = o.customer_id
@@ -73,6 +75,21 @@ class Trash
     }
 
     // Remet l'élément dans les listes
+    /**
+     * Règle de restauration (message si refusée, null sinon) :
+     * - une commande dont le client est encore dans la corbeille ne peut pas revenir seule
+     *   (elle pointerait vers un client invisible) : restaurer d'abord le client ;
+     * - restaurer un client NE restaure PAS ses commandes supprimées : chacune se restaure à part,
+     *   car elles ont pu être supprimées volontairement, pour une autre raison.
+     */
+    public function restoreBlockingReason(string $type, array $item): ?string
+    {
+        if ($type === 'commandes' && !empty($item['customer_deleted_at'])) {
+            return 'Le client de cette commande est dans la corbeille : restaurez d’abord le client.';
+        }
+        return null;
+    }
+
     public function restore(string $type, int $id): void
     {
         $table = self::TYPES[$type][0];

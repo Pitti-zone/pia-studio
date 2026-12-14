@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Trash;
+use App\Support\Audit;
 use App\Support\Auth;
 use App\Support\Csrf;
 use App\Support\Flash;
@@ -39,8 +40,19 @@ class TrashController
         Csrf::check();
         $item = $this->findOr404($type, (int) $id);
 
+        $reason = $this->trash()->restoreBlockingReason($type, $item);
+        if ($reason !== null) {
+            Flash::set('error', 'Restauration impossible. ' . $reason);
+            Flight::redirect('/corbeille');
+            return;
+        }
+
         $this->trash()->restore($type, (int) $item['id']);
-        Flash::set('success', '« ' . $item['label'] . ' » restauré(e).');
+        Audit::log('restore', Trash::TYPES[$type][2], (int) $item['id'], ['élément' => $item['label']]);
+
+        $note = $type === 'clients' && (int) $item['linked'] > 0
+            ? ' Ses commandes éventuellement dans la corbeille n’ont pas été restaurées.' : '';
+        Flash::set('success', '« ' . $item['label'] . ' » restauré(e).' . $note);
         Flight::redirect('/corbeille');
     }
 
@@ -74,6 +86,7 @@ class TrashController
         }
 
         $this->trash()->hardDelete($type, (int) $item['id']);
+        Audit::log('purge', Trash::TYPES[$type][2], (int) $item['id'], ['élément' => $item['label']]);
         Flash::set('success', '« ' . $item['label'] . ' » supprimé(e) définitivement.');
         Flight::redirect('/corbeille');
     }

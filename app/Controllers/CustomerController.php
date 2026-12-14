@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Customer;
+use App\Support\Audit;
 use App\Support\Auth;
 use App\Support\BackUrl;
 use App\Support\View;
@@ -175,6 +176,7 @@ class CustomerController
         $customer = $this->findOr404((int) $id);
 
         $this->customers()->softDelete((int) $customer['id']);
+        Audit::log('client.delete', 'customer', (int) $customer['id'], ['nom' => $customer['name']]);
         Flash::set('success', 'Client « ' . $customer['name'] . ' » supprimé.');
         Flight::redirect('/clients');
     }

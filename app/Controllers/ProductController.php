@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Product;
+use App\Support\Audit;
 use App\Support\Auth;
 use App\Support\BackUrl;
 use App\Support\Csrf;
@@ -28,13 +29,17 @@ class ProductController
         
         // Filtre ?categorie=3 dans l'adresse (ignoré s'il n'est pas un nombre)
         $category = ctype_digit($_GET['categorie'] ?? '') ? (int) $_GET['categorie'] : null;
+        // Filtre ?stock=bas : lien de l'alerte du tableau de bord
+        $lowStock = ($_GET['stock'] ?? '') === 'bas';
 
         // Retient l'adresse de la liste pour le lien « Retour à la liste »
         BackUrl::remember('/produits');
 
         View::render('produits/index', [
             'title' => 'Produits',
-            'products' => $this->products()->all($category),
+            'products' => $this->products()->all($category, $lowStock),
+            'lowStock' => $lowStock,
+            'lowStockThreshold' => Product::LOW_STOCK,
             'categories' => $this->products()->categories(),
             'category' => $category,
             'canWrite' => Auth::hasRole(...self::WRITE_ROLES),
@@ -239,6 +244,7 @@ class ProductController
         $product = $this->findOr404((int) $id);
 
         $this->products()->softDelete((int) $product['id']);
+        Audit::log('product.delete', 'product', (int) $product['id'], ['nom' => $product['name']]);
         Flash::set('success', 'Produit « ' . $product['name'] . ' » supprimé.');
         Flight::redirect('/produits');
     }

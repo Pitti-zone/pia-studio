@@ -26,8 +26,9 @@ if ($check->fetchColumn() > 0) {
 $hash = password_hash($password, PASSWORD_DEFAULT);
 
 $stmt = $db->prepare(
-    'INSERT INTO users (name, email, password, role)
-     VALUES (?, ?, ?, ?)'
+    // Compte créé par l'administrateur système : adresse considérée comme vérifiée
+    "INSERT INTO users (name, email, password, role, email_verified_at)
+     VALUES (?, ?, ?, ?, datetime('now'))"
 );
 
 try {

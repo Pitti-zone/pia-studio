@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Models\Order;
+use App\Support\AccountMail;
+use App\Support\Audit;
 use App\Support\Auth;
 use App\Support\BackUrl;
 use App\Support\Csrf;
@@ -41,6 +43,7 @@ class OrderController
         }
         $from = $this->dateFromGet('from');
         $to = $this->dateFromGet('to');
+        $late = ($_GET['retard'] ?? '') === '1';
         $sort = array_key_exists($_GET['sort'] ?? '', Order::SORTABLE) ? $_GET['sort'] : 'date';
         $direction = strtolower($_GET['dir'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
         $page = max(1, (int) ($_GET['page'] ?? 1));
@@ -52,6 +55,7 @@ class OrderController
             'status' => $status,
             'from' => $from,
             'to' => $to,
+            'late' => $late,
         ];
 
         $result = $this->orders()->paginate($filters, $sort, $direction, $page, self::PER_PAGE);
@@ -76,6 +80,7 @@ class OrderController
             'status' => $status,
             'from' => $from,
             'to' => $to,
+            'late' => $late,
             'sort' => $sort,
             'direction' => $direction,
             'page' => $page,
@@ -86,15 +91,22 @@ class OrderController
     // GET /commandes/@id : détail d'une commande avec ses lignes
     public function show(string $id): void
     {
-        Auth::requireLogin();
+        $user = Auth::requireLogin();
         $order = $this->findOr404((int) $id);
+
+        // Seuls les boutons que cet utilisateur a le droit d'utiliser sont affichés
+        $nextStatuses = array_values(array_filter(
+            Order::TRANSITIONS[$order['status']] ?? [],
+            fn (string $to) => Order::canChangeStatus($order, $to, $user)
+        ));
 
         View::render('commandes/show', [
             'title' => 'Commande ' . $order['order_number'],
             'order' => $order,
             'lines' => $this->orders()->lines((int) $order['id']),
             'editable' => $order['status'] === 'draft',
-            'nextStatuses' => Order::TRANSITIONS[$order['status']] ?? [],
+            'nextStatuses' => $nextStatuses,
+            'history' => $this->orders()->history((int) $order['id']),
             'canDelete' => Auth::hasRole(...self::MANAGER_ROLES),
             'canCancel' => Auth::hasRole(...self::MANAGER_ROLES)
             && in_array($order['status'], Order::CANCELLABLE, true),
@@ -343,7 +355,7 @@ class OrderController
         // POST /commandes/@id/statut : passe la commande au statut suivant
     public function changeStatus(string $id): void
     {
-        Auth::requireLogin();
+        $user = Auth::requireLogin();
         Csrf::check();
         $order = $this->findOr404((int) $id);
 
@@ -352,27 +364,59 @@ class OrderController
 
         if (!in_array($to, $allowed, true)) {
             Flash::set('error', 'Ce changement de statut n’est pas autorisé.');
-        } elseif (!$this->orders()->changeStatus((int) $order['id'], $order['status'], $to)) {
+        } elseif (!Order::canChangeStatus($order, $to, $user)) {
+            // Transition existante mais rôle insuffisant (ex. un utilisateur qui marque « livrée »)
+            View::render('errors/403', [
+                'title' => 'Accès refusé',
+                'message' => 'Votre rôle ne permet pas ce changement de statut.',
+            ], 403);
+            return;
+        } elseif (!$this->orders()->changeStatus((int) $order['id'], $order['status'], $to, (int) $user['id'])) {
             Flash::set('error', 'La commande a été modifiée entre-temps, réessayez.');
         } else {
+            $this->afterStatusChange($order, $to);
             Flash::set('success', 'Commande passée au statut « ' . Order::STATUSES[$to] . ' ».');
         }
 
         Flight::redirect('/commandes/' . $order['id']);
     }
 
+    // Journal + e-mail à l'auteur de la commande (si ce n'est pas lui qui agit et s'il l'a activé)
+    private function afterStatusChange(array $order, string $to): void
+    {
+        Audit::log('order.status', 'order', (int) $order['id'], [
+            'numéro' => $order['order_number'],
+            'de' => $order['status'],
+            'vers' => $to,
+        ]);
+        $this->notifyOwner($order, $to);
+    }
+
+    // E-mail (simulé) à l'auteur de la commande, s'il a activé les notifications et n'est pas l'auteur du changement
+    private function notifyOwner(array $order, string $to): void
+    {
+        $owner = $this->orders()->ownerWithPreferences((int) $order['id']);
+        $actorId = (int) (Auth::user()['id'] ?? 0);
+
+        if ($owner !== null && (int) $owner['notifications'] === 1 && (int) $owner['id'] !== $actorId) {
+            AccountMail::orderStatus($owner, $order, Order::STATUSES[$to]);
+        }
+    }
+
         // POST /commandes/@id/annuler : annulation, réservée au gestionnaire
     public function cancel(string $id): void
     {
-        Auth::requireRole(...self::MANAGER_ROLES);
+        $user = Auth::requireRole(...self::MANAGER_ROLES);
         Csrf::check();
         $order = $this->findOr404((int) $id);
 
         if (!in_array($order['status'], Order::CANCELLABLE, true)) {
             Flash::set('error', 'Une commande livrée ou déjà annulée ne peut pas être annulée.');
-        } elseif (!$this->orders()->changeStatus((int) $order['id'], $order['status'], 'cancelled')) {
+        } elseif (!$this->orders()->changeStatus((int) $order['id'], $order['status'], 'cancelled', (int) $user['id'])) {
             Flash::set('error', 'La commande a été modifiée entre-temps, réessayez.');
         } else {
+            Audit::log('order.cancel', 'order', (int) $order['id'], ['numéro' => $order['order_number'], 'ancien statut' => $order['status']]);
+            $this->notifyOwner($order, 'cancelled');
             Flash::set('success', 'Commande ' . $order['order_number'] . ' annulée.');
         }
 
@@ -408,6 +452,7 @@ class OrderController
         $order = $this->findOr404((int) $id);
 
         $this->orders()->softDelete((int) $order['id']);
+        Audit::log('order.delete', 'order', (int) $order['id'], ['numéro' => $order['order_number']]);
         Flash::set('success', 'Commande ' . $order['order_number'] . ' supprimée.');
         Flight::redirect('/commandes');
     }

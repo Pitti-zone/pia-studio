@@ -39,4 +39,28 @@ class User
         );
         $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
     }
+
+    public const ROLES = ['user', 'manager', 'administrator'];
+
+    // Liste des comptes pour la page d'administration (sans mot de passe)
+    public function all(): array
+    {
+        return $this->db->query(
+            'SELECT id, name, email, role, email_verified_at, created_at FROM users ORDER BY name'
+        )->fetchAll();
+    }
+
+    public function countByRole(string $role): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM users WHERE role = ?');
+        $stmt->execute([$role]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    // Seul endroit où le rôle change (réservé à l'administrateur, voir UserAdminController)
+    public function changeRole(int $id, string $role): void
+    {
+        $stmt = $this->db->prepare('UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+        $stmt->execute([$role, $id]);
+    }
 }

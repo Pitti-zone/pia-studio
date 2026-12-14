@@ -39,10 +39,16 @@ $linkedLabel = ['clients' => 'commande(s)', 'produits' => 'ligne(s) de commande'
             <td data-label="Données liées"><?= (int) $item['linked'] ?> <?= View::e($linkedLabel[$type]) ?></td>
             <td class="table__actions">
               <div class="page-header__actions">
+                <?php if (!empty($item['customer_deleted_at'])): ?>
+                  <span class="table__muted" title="Restaurez d’abord le client">
+                    <svg class="icon"><use href="#i-alert"/></svg> Client dans la corbeille
+                  </span>
+                <?php else: ?>
                 <form method="POST" action="/corbeille/<?= View::e($type) ?>/<?= (int) $item['id'] ?>/restaurer">
                   <?= Csrf::field() ?>
                   <button class="btn-ghost btn-ghost--sm glow" type="submit"><svg class="icon"><use href="#i-refresh"/></svg> Restaurer</button>
                 </form>
+                <?php endif; ?>
                 <a class="btn-ghost btn-ghost--sm btn-ghost--danger glow" href="/corbeille/<?= View::e($type) ?>/<?= (int) $item['id'] ?>/supprimer">
                   <svg class="icon"><use href="#i-trash"/></svg> Supprimer définitivement
                 </a>

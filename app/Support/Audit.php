@@ -22,7 +22,13 @@ class Audit
         'order.delete'          => 'Commande supprimée',
         'order.cancel'          => 'Commande annulée',
         'purge'                 => 'Suppression définitive',
+        'restore'               => 'Restauration (corbeille)',
         'role.change'           => 'Changement de rôle',
+        'order.status'          => 'Statut de commande modifié',
+        'email.verify_sent'     => 'Lien de vérification envoyé',
+        'email.verified'        => 'Adresse e-mail vérifiée',
+        'email.change_request'  => 'Demande de changement d’e-mail',
+        'email.changed'         => 'Adresse e-mail modifiée',
     ];
 
     // Clés retirées des détails, par sécurité, même si on les passe par erreur

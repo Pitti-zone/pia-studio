@@ -5,7 +5,7 @@
   <div class="error__body">
     <p class="error__code"><span>403</span> Accès refusé</p>
     <h1 class="error__title">Cet espace est <span>réservé.</span></h1>
-    <p class="error__text">Vous n’avez pas le droit d’effectuer cette action. Demandez l’accès à un administrateur du studio.</p>
+    <p class="error__text"><?= isset($message) ? \App\Support\View::e($message) . ' ' : '' ?>Vous n’avez pas le droit d’effectuer cette action. Demandez l’accès à un administrateur du studio.</p>
     <div class="error__actions">
       <a class="btn-primary btn-primary--auto glow" href="/clients">
         <span>Retour aux clients</span>

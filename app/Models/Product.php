@@ -10,10 +10,17 @@ class Product
 
     // Produits avec le nom de leur catégorie (jointure).
     // $categoryId donné : seulement les produits de cette catégorie.
-    public function all(?int $categoryId = null): array
+    // Seuil d'alerte « stock bas » (produits physiques actifs uniquement : les services n'ont pas de stock)
+    public const LOW_STOCK = 20;
+    public const LOW_STOCK_SQL = "p.type = 'product' AND p.is_active = 1 AND p.stock < " . self::LOW_STOCK;
+
+    public function all(?int $categoryId = null, bool $lowStockOnly = false): array
     {
         // Les produits supprimés (deleted_at rempli) n'apparaissent jamais
         $where = 'WHERE p.deleted_at IS NULL' . ($categoryId === null ? '' : ' AND p.category_id = :category');
+        if ($lowStockOnly) {
+            $where .= ' AND ' . self::LOW_STOCK_SQL;
+        }
 
         $stmt = $this->db->prepare(
             "SELECT p.id, p.name, p.type, p.price, p.stock, p.is_active,
@@ -27,7 +34,15 @@ class Product
         return $stmt->fetchAll();
     }
 
-        // Un produit avec sa catégorie, ou null s'il n'existe pas
+    // Nombre de produits en stock bas (alerte du tableau de bord)
+    public function lowStockCount(): int
+    {
+        return (int) $this->db->query(
+            'SELECT COUNT(*) FROM products p WHERE p.deleted_at IS NULL AND ' . self::LOW_STOCK_SQL
+        )->fetchColumn();
+    }
+
+    // Un produit avec sa catégorie, ou null s'il n'existe pas
     public function find(int $id): ?array
     {
         $stmt = $this->db->prepare(

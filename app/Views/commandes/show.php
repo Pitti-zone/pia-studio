@@ -157,6 +157,35 @@ $date = fn ($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
       </form>
     </section>
     <?php endif; ?>
+
+    <section class="panel form-section reveal" style="--d:.12s" aria-label="Historique des statuts">
+      <header class="form-section__head form-section__head--compact">
+        <div><h2>Historique</h2><p>Chaque changement de statut, avec son auteur et sa date.</p></div>
+      </header>
+      <?php if (!$history): ?>
+        <p class="table__muted">Aucun changement enregistré.</p>
+      <?php else: ?>
+      <ol class="timeline">
+        <?php foreach ($history as $h): ?>
+        <li class="timeline__item timeline__item--<?= View::e($h['new_status']) ?>">
+          <span class="timeline__dot" aria-hidden="true"></span>
+          <div>
+            <p class="timeline__title">
+              <?php if ($h['old_status'] === null): ?>
+                Commande créée (<?= View::e(Order::STATUSES[$h['new_status']] ?? $h['new_status']) ?>)
+              <?php else: ?>
+                <?= View::e(Order::STATUSES[$h['old_status']] ?? $h['old_status']) ?>
+                <svg class="icon"><use href="#i-arrow"/></svg>
+                <span class="badge badge--<?= View::e($h['new_status']) ?>"><?= View::e(Order::STATUSES[$h['new_status']] ?? $h['new_status']) ?></span>
+              <?php endif; ?>
+            </p>
+            <p class="timeline__meta"><?= $date($h['created_at']) ?> · <?= View::e($h['user_name'] ?? 'Compte supprimé') ?></p>
+          </div>
+        </li>
+        <?php endforeach; ?>
+      </ol>
+      <?php endif; ?>
+    </section>
   </div>
 
   <aside class="preview-card glow reveal" style="--d:.14s" aria-label="Informations de la commande">

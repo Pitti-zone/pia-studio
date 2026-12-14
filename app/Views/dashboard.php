@@ -1,4 +1,5 @@
 <?php
+use App\Support\Lang;
 use App\Support\View;
 
 $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
@@ -28,6 +29,30 @@ $label = fn (string $key) => $byMonth ? $months[substr($key, 5, 2)] . ' ' . subs
   </div>
 </section>
 
+<section class="panel alerts reveal" style="--d:.03s" aria-labelledby="alerts-title">
+  <h2 class="alerts__title" id="alerts-title"><svg class="icon"><use href="#i-bell"/></svg> <?= View::e(Lang::t('alerts.title')) ?></h2>
+  <?php if ($lowStock === 0 && $lateOrders === 0): ?>
+    <p class="alerts__item alerts__item--ok"><svg class="icon"><use href="#i-check"/></svg> <?= View::e(Lang::t('alerts.none')) ?></p>
+  <?php else: ?>
+  <ul class="alerts__list">
+    <?php if ($lowStock > 0): ?>
+    <li class="alerts__item alerts__item--warning">
+      <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+      <span><?= View::e(Lang::t('alerts.low_stock', ['count' => $lowStock, 'threshold' => $lowStockThreshold])) ?></span>
+      <a class="link" href="/produits?stock=bas"><?= View::e(Lang::t('alerts.see')) ?></a>
+    </li>
+    <?php endif; ?>
+    <?php if ($lateOrders > 0): ?>
+    <li class="alerts__item alerts__item--danger">
+      <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+      <span><?= View::e(Lang::t('alerts.late', ['count' => $lateOrders])) ?></span>
+      <a class="link" href="/commandes?retard=1"><?= View::e(Lang::t('alerts.see')) ?></a>
+    </li>
+    <?php endif; ?>
+  </ul>
+  <?php endif; ?>
+</section>
+
 <form class="toolbar reveal" method="GET" action="/dashboard" aria-label="Choix de la période">
   <div class="chips chips--wrap" role="group" aria-label="Périodes">
     <?php foreach ($periods as $key => [$periodLabel]): ?>
@@ -35,10 +60,14 @@ $label = fn (string $key) => $byMonth ? $months[substr($key, 5, 2)] . ' ' . subs
     <?php endforeach; ?>
   </div>
   <div class="toolbar__right">
-    <label for="from">Du</label>
-    <input type="date" id="from" name="from" value="<?= View::e($from) ?>" max="<?= View::e($today) ?>">
-    <label for="to">au</label>
-    <input type="date" id="to" name="to" value="<?= View::e($to) ?>" max="<?= View::e($today) ?>">
+    <div class="date-range glow">
+      <svg class="icon"><use href="#i-calendar"/></svg>
+      <label class="sr-only" for="from">Du</label>
+      <input type="date" id="from" name="from" value="<?= View::e($from) ?>" max="<?= View::e($today) ?>">
+      <span aria-hidden="true">→</span>
+      <label class="sr-only" for="to">au</label>
+      <input type="date" id="to" name="to" value="<?= View::e($to) ?>" max="<?= View::e($today) ?>">
+    </div>
     <button class="btn-ghost btn-ghost--sm glow" type="submit">Afficher</button>
   </div>
 </form>

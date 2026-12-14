@@ -5,10 +5,10 @@ use App\Support\View;
 $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
 
 // Construit une adresse de la liste en gardant recherche, filtres, tri et page
-$url = function (array $changes) use ($search, $status, $from, $to, $sort, $direction, $page): string {
+$url = function (array $changes) use ($search, $status, $from, $to, $late, $sort, $direction, $page): string {
     $params = array_merge(
         [
-            'q' => $search, 'status' => $status, 'from' => $from, 'to' => $to,
+            'q' => $search, 'status' => $status, 'from' => $from, 'to' => $to, 'retard' => $late ? '1' : '',
             'sort' => $sort, 'dir' => strtolower($direction), 'page' => $page,
         ],
         $changes
@@ -25,7 +25,7 @@ $sortLink = function (string $column, string $label) use ($url, $sort, $directio
         . View::e($label) . $arrow . '</a>';
 };
 
-$hasFilters = $search !== '' || $status !== '' || $from !== '' || $to !== '';
+$hasFilters = $search !== '' || $status !== '' || $from !== '' || $to !== '' || $late;
 
 // Pastilles de statut : « En attente » regroupe brouillons et validées
 $statusChips = ['' => 'Tous', 'pending' => 'En attente'] + Order::STATUSES;
@@ -85,6 +85,7 @@ $pending = $stats['pending'];
     </div>
 
     <input type="hidden" name="status" value="<?= View::e($status) ?>">
+    <?php if ($late): ?><input type="hidden" name="retard" value="1"><?php endif; ?>
     <input type="hidden" name="sort" value="<?= View::e($sort) ?>">
     <input type="hidden" name="dir" value="<?= View::e(strtolower($direction)) ?>">
     <button class="btn-ghost btn-ghost--sm glow" type="submit">Rechercher</button>
@@ -97,6 +98,9 @@ $pending = $stats['pending'];
     <?php foreach ($statusChips as $value => $label): ?>
       <a class="chip<?= $status === $value ? ' is-active' : '' ?>" href="<?= View::e($url(['status' => $value, 'page' => 1])) ?>"<?= $status === $value ? ' aria-current="true"' : '' ?>><?= View::e($label) ?></a>
     <?php endforeach; ?>
+    <a class="chip chip--alert<?= $late ? ' is-active' : '' ?>" href="<?= View::e($url(['retard' => $late ? '' : '1', 'page' => 1])) ?>"<?= $late ? ' aria-current="true"' : '' ?>>
+      <svg class="icon"><use href="#i-alert"/></svg> En retard
+    </a>
   </nav>
 
   <?php if (!$orders): ?>

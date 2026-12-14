@@ -1,0 +1,25 @@
+PIA STUDIO - DERNIER SPRINT (niveau 3, parties 1 et 2)
+======================================================
+
+1. Copier-coller
+   Copier tout le contenu de ce dossier "pia-studio" à la racine de votre projet
+   et accepter "Remplacer les fichiers". Les chemins sont les mêmes que dans le dépôt.
+   Le dossier docs/ contient les 2 fichiers d'avancement remplis (à déplacer où vous voulez).
+
+2. Retirer storage/mails.log du suivi Git (il avait été commité par erreur)
+   git rm --cached storage/mails.log
+
+3. Recréer la base (le schéma a de nouvelles colonnes et tables)
+   del database\pia_studio.sqlite
+   php database/init.php --seed
+
+4. Lancer
+   php -S localhost:8000 -t public
+
+5. Commit (sur votre branche)
+   git add .
+   git commit -m "feat: niveau 3 verification email, roles, historique, alertes, preferences, hors ligne"
+   git push
+
+Comptes : admin@pia.mg / admin1234 · manager@pia.mg / manager1234 · user@pia.mg / user1234
+E-mails simulés : storage/mails.log (copier le lien dans le navigateur)
