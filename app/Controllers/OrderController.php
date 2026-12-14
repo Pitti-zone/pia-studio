@@ -48,6 +48,8 @@ class OrderController
             'lines' => $this->orders()->lines((int) $order['id']),
             'editable' => $order['status'] === 'draft',
             'nextStatuses' => Order::TRANSITIONS[$order['status']] ?? [],
+            'canCancel' => Auth::hasRole(...self::MANAGER_ROLES)
+            && in_array($order['status'], Order::CANCELLABLE, true),
             'products' => $this->orders()->products(),
         ]);
     }
@@ -298,6 +300,24 @@ class OrderController
             Flash::set('error', 'La commande a été modifiée entre-temps, réessayez.');
         } else {
             Flash::set('success', 'Commande passée au statut « ' . Order::STATUSES[$to] . ' ».');
+        }
+
+        Flight::redirect('/commandes/' . $order['id']);
+    }
+
+        // POST /commandes/@id/annuler : annulation, réservée au gestionnaire
+    public function cancel(string $id): void
+    {
+        Auth::requireRole(...self::MANAGER_ROLES);
+        Csrf::check();
+        $order = $this->findOr404((int) $id);
+
+        if (!in_array($order['status'], Order::CANCELLABLE, true)) {
+            Flash::set('error', 'Une commande livrée ou déjà annulée ne peut pas être annulée.');
+        } elseif (!$this->orders()->changeStatus((int) $order['id'], $order['status'], 'cancelled')) {
+            Flash::set('error', 'La commande a été modifiée entre-temps, réessayez.');
+        } else {
+            Flash::set('success', 'Commande ' . $order['order_number'] . ' annulée.');
         }
 
         Flight::redirect('/commandes/' . $order['id']);

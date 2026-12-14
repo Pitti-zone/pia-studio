@@ -31,6 +31,14 @@ $date = fn ($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
     </form>
 <?php endforeach; ?>
 
+
+<?php if ($canCancel): ?>
+    <form method="POST" action="/commandes/<?= (int) $order['id'] ?>/annuler">
+        <?= Csrf::field() ?>
+        <button type="submit">Annuler la commande</button>
+    </form>
+<?php endif; ?>
+
 <h2>Lignes</h2>
 <?php if ($editable): ?>
     <p>Commande en brouillon : vous pouvez modifier les lignes, le total est recalculé à chaque changement.</p>
