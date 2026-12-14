@@ -21,10 +21,9 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
   <p class="alert alert--error" role="alert"><svg class="icon"><use href="#i-alert"/></svg> Le formulaire contient des erreurs, vérifiez les champs.</p>
 <?php endif; ?>
 
-<form class="client-form client-form--single" method="POST" action="<?= View::e($action) ?>" novalidate>
+<form class="client-form client-form--single" method="POST" action="<?= View::e($action) ?>" novalidate data-validate>
   <?= Csrf::field() ?>
-
-    <?= \App\Support\FormToken::field() ?>
+  <?= \App\Support\FormToken::field() ?>
 
   <div class="client-form__main">
     <section class="panel form-section glow glow--soft reveal" style="--d:.06s">
@@ -35,7 +34,7 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
 
       <div class="segmented" role="radiogroup" aria-label="Type">
         <label class="segmented__item glow">
-          <input type="radio" name="type" value="service" <?= $product['type'] === 'service' ? 'checked' : '' ?>>
+          <input type="radio" name="type" value="service" required <?= $product['type'] === 'service' ? 'checked' : '' ?>>
           <span><svg class="icon"><use href="#i-pen"/></svg> Service</span>
         </label>
         <label class="segmented__item glow">
@@ -50,7 +49,7 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
           <label class="field__label" for="name">Nom <em>*</em></label>
           <div class="field__control glow">
             <svg class="icon field__icon"><use href="#i-spark"/></svg>
-            <input class="field__input field__input--soft" type="text" id="name" name="name" maxlength="150" value="<?= View::e($product['name']) ?>">
+            <input class="field__input field__input--soft" type="text" id="name" name="name" required maxlength="150" value="<?= View::e($product['name']) ?>">
           </div>
           <?= $error('name') ?>
         </div>
@@ -59,7 +58,7 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
           <label class="field__label" for="category_id">Catégorie <em>*</em></label>
           <div class="field__control glow">
             <svg class="icon field__icon"><use href="#i-folder"/></svg>
-            <select class="field__input field__input--soft field__select" id="category_id" name="category_id">
+            <select class="field__input field__input--soft field__select" id="category_id" name="category_id" required>
               <option value="">Choisir…</option>
               <?php foreach ($categories as $c): ?>
               <option value="<?= (int) $c['id'] ?>" <?= (string) $c['id'] === (string) $product['category_id'] ? 'selected' : '' ?>><?= View::e($c['name']) ?></option>
@@ -82,7 +81,7 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
           <label class="field__label" for="price">Prix <em>*</em> <small>en Ariary</small></label>
           <div class="field__control glow">
             <svg class="icon field__icon"><use href="#i-receipt"/></svg>
-            <input class="field__input field__input--soft" type="number" id="price" name="price" min="0" step="1" inputmode="numeric" value="<?= View::e((string) $product['price']) ?>">
+            <input class="field__input field__input--soft" type="number" id="price" name="price" required min="0" max="100000000" step="1" inputmode="numeric" value="<?= View::e((string) $product['price']) ?>">
           </div>
           <?= $error('price') ?>
         </div>
@@ -98,7 +97,7 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
 
         <div class="field field--full<?= $invalid('description') ?>">
           <label class="field__label" for="description">Description</label>
-          <textarea class="field__input field__input--soft field__textarea" id="description" name="description" rows="4"><?= View::e($product['description']) ?></textarea>
+          <textarea class="field__input field__input--soft field__textarea" id="description" name="description" rows="4" maxlength="2000"><?= View::e($product['description']) ?></textarea>
           <?= $error('description') ?>
         </div>
 

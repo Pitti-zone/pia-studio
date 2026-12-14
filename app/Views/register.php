@@ -14,14 +14,14 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
       <h1 class="card__title">Créer <span>un compte.</span></h1>
       <p class="card__subtitle">Quelques informations et vous pourrez vous connecter.</p>
 
-      <form class="form" method="POST" action="/inscription" novalidate>
+      <form class="form" method="POST" action="/inscription" novalidate data-validate>
         <?= Csrf::field() ?>
 
         <div class="field<?= $invalid('name') ?>">
           <label class="field__label" for="name">Nom</label>
           <div class="field__control glow">
             <svg class="icon field__icon"><use href="#i-user"/></svg>
-            <input class="field__input" type="text" id="name" name="name" value="<?= View::e($old['name'] ?? '') ?>" autocomplete="name">
+            <input class="field__input" type="text" id="name" name="name" required value="<?= View::e($old['name'] ?? '') ?>" autocomplete="name">
           </div>
           <?= $error('name') ?>
         </div>
@@ -30,7 +30,7 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
           <label class="field__label" for="email">Adresse e-mail</label>
           <div class="field__control glow">
             <svg class="icon field__icon"><use href="#i-mail"/></svg>
-            <input class="field__input" type="email" id="email" name="email" value="<?= View::e($old['email'] ?? '') ?>" autocomplete="email" inputmode="email">
+            <input class="field__input" type="email" id="email" name="email" required value="<?= View::e($old['email'] ?? '') ?>" autocomplete="email" inputmode="email">
           </div>
           <?= $error('email') ?>
         </div>
@@ -39,7 +39,7 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
           <label class="field__label" for="password">Mot de passe <small>8 caractères minimum</small></label>
           <div class="field__control glow">
             <svg class="icon field__icon"><use href="#i-lock"/></svg>
-            <input class="field__input" type="password" id="password" name="password" autocomplete="new-password">
+            <input class="field__input" type="password" id="password" name="password" required minlength="8" autocomplete="new-password">
           </div>
           <?= $error('password') ?>
         </div>
@@ -48,7 +48,7 @@ $error = fn (string $f): string => '<p class="field__error"><svg class="icon"><u
           <label class="field__label" for="password_confirm">Confirmer le mot de passe</label>
           <div class="field__control glow">
             <svg class="icon field__icon"><use href="#i-lock"/></svg>
-            <input class="field__input" type="password" id="password_confirm" name="password_confirm" autocomplete="new-password">
+            <input class="field__input" type="password" id="password_confirm" name="password_confirm" required data-match="password" autocomplete="new-password">
           </div>
           <?= $error('password_confirm') ?>
         </div>

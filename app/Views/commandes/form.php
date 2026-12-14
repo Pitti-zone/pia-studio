@@ -29,10 +29,9 @@ $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
     </div>
   </section>
 <?php else: ?>
-<form class="client-form client-form--single" method="POST" action="/commandes" novalidate>
+<form class="client-form client-form--single" method="POST" action="/commandes" novalidate data-validate data-min-lines>
   <?= Csrf::field() ?>
-
-    <?= \App\Support\FormToken::field() ?>
+  <?= \App\Support\FormToken::field() ?>
 
   <div class="client-form__main">
     <section class="panel form-section glow glow--soft reveal" style="--d:.06s">
@@ -44,7 +43,7 @@ $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
         <label class="field__label" for="customer_id">Client <em>*</em></label>
         <div class="field__control glow">
           <svg class="icon field__icon"><use href="#i-user"/></svg>
-          <select class="field__input field__input--soft field__select" id="customer_id" name="customer_id">
+          <select class="field__input field__input--soft field__select" id="customer_id" name="customer_id" required>
             <option value="">Choisir…</option>
             <?php foreach ($customers as $c): ?>
             <option value="<?= (int) $c['id'] ?>" <?= (string) $c['id'] === (string) $order['customer_id'] ? 'selected' : '' ?>><?= View::e($c['name']) ?></option>
@@ -97,7 +96,7 @@ $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
       </header>
       <div class="field<?= $invalid('notes') ?>">
         <label class="sr-only" for="notes">Notes</label>
-        <textarea class="field__input field__input--soft field__textarea" id="notes" name="notes" rows="3"><?= View::e($order['notes']) ?></textarea>
+        <textarea class="field__input field__input--soft field__textarea" id="notes" name="notes" rows="3" maxlength="2000"><?= View::e($order['notes']) ?></textarea>
         <?= $error('notes') ?>
       </div>
     </section>
