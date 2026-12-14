@@ -2,20 +2,25 @@
 
 namespace App\Controllers;
 
+use App\Support\Csrf;
+use App\Support\Flash;
+use App\Support\View;
+
 class AuthController
 {
     public function showLogin(): void
     {
         if (isset($_SESSION['user'])) {
-            header('Location: /dashboard');
+            header('Location: ' . $this->homeFor($_SESSION['user']));
             exit;
         }
-
         require dirname(__DIR__) . '/Views/login.php';
     }
 
     public function login(): void
     {
+        Csrf::check();
+
         $email = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
 
@@ -33,7 +38,6 @@ class AuthController
              WHERE email = ?
              LIMIT 1'
         );
-
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
@@ -44,12 +48,72 @@ class AuthController
         }
 
         session_regenerate_id(true);
-
+        unset($_SESSION['csrf_token']);
         unset($user['password']);
 
         $_SESSION['user'] = $user;
 
-        header('Location: /dashboard');
+        header('Location: ' . $this->homeFor($user));
+        exit;
+    }
+
+        // GET /inscription
+    public function showRegister(): void
+    {
+        if (isset($_SESSION['user'])) {
+            header('Location: ' . $this->homeFor($_SESSION['user']));
+            exit;
+        }
+        View::render('register', ['title' => 'Inscription', 'old' => [], 'errors' => []]);
+    }
+
+    // POST /inscription
+    public function register(): void
+    {
+        Csrf::check();
+
+        $name = trim($_POST['name'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $password = $_POST['password'] ?? '';
+        $confirm = $_POST['password_confirm'] ?? '';
+
+        $db = require dirname(__DIR__, 2) . '/config/database.php';
+
+        // Validation côté serveur
+        $errors = [];
+        if ($name === '') {
+            $errors['name'] = 'Le nom est obligatoire.';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Adresse email invalide.';
+        } else {
+            $stmt = $db->prepare('SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(?)');
+            $stmt->execute([$email]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                $errors['email'] = 'Un compte existe déjà avec cet email.';
+            }
+        }
+        if (mb_strlen($password) < 8) {
+            $errors['password'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        } elseif ($password !== $confirm) {
+            $errors['password_confirm'] = 'Les deux mots de passe ne sont pas identiques.';
+        }
+
+        if ($errors) {
+            View::render('register', [
+                'title' => 'Inscription',
+                'old' => ['name' => $name, 'email' => $email], // jamais le mot de passe
+                'errors' => $errors,
+            ], 422);
+            return;
+        }
+
+        // Mot de passe haché, rôle user par défaut
+        $stmt = $db->prepare('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), 'user']);
+
+        Flash::set('success', 'Compte créé. Vous pouvez vous connecter.');
+        header('Location: /login');
         exit;
     }
 
@@ -75,5 +139,11 @@ class AuthController
 
         header('Location: /login');
         exit;
+    }
+
+    // Page d'accueil selon le rôle
+    private function homeFor(array $user): string
+    {
+        return in_array($user['role'], ['manager', 'administrator'], true) ? '/dashboard' : '/clients';
     }
 }

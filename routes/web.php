@@ -1,9 +1,20 @@
-
 <?php
 
 use App\Controllers\AuthController;
+use App\Controllers\CustomerController;
+use App\Support\Auth;
+use App\Support\View;
+use App\Support\Access;
 
 $auth = new AuthController();
+$customers = new CustomerController();
+
+
+// Contrôle des droits avant chaque route
+Flight::before('start', function () {
+    Access::check();
+});
+
 
 // Accueil
 Flight::route('GET /', function () {
@@ -15,29 +26,33 @@ Flight::route('GET /', function () {
 Flight::route('GET /login', [$auth, 'showLogin']);
 Flight::route('POST /login', [$auth, 'login']);
 
+Flight::route('GET /inscription', [$auth, 'showRegister']);
+Flight::route('POST /inscription', [$auth, 'register']);
+
 // Tableau de bord
 Flight::route('GET /dashboard', function () {
-    if (!isset($_SESSION['user'])) {
-        header('Location: /login');
-        exit;
-    }
+    $user = Auth::requireRole('manager', 'administrator');
+    View::render('dashboard', ['title' => 'Tableau de bord', 'user' => $user]);
+});
 
-    $user = $_SESSION['user'];
+// Clients
+Flight::route('GET /clients', [$customers, 'index']);
 
-    echo '<h1>Bienvenue sur Pia Studio !</h1>';
-    echo '<p>Bonjour, ' . htmlspecialchars($user['name'], ENT_QUOTES, 'UTF-8') . '</p>';
-    echo '<p>Rôle : ' . htmlspecialchars($user['role'], ENT_QUOTES, 'UTF-8') . '</p>';
-    echo '<a href="/logout">Se déconnecter</a>';
+Flight::route('GET /clients/nouveau', [$customers, 'create']);
+Flight::route('POST /clients', [$customers, 'store']);
+
+Flight::route('GET /clients/@id:[0-9]+', [$customers, 'show']);
+
+Flight::route('GET /clients/@id:[0-9]+/modifier', [$customers, 'edit']);
+Flight::route('POST /clients/@id:[0-9]+/modifier', [$customers, 'update']);
+
+Flight::route('GET /clients/@id:[0-9]+/supprimer', [$customers, 'confirmDelete']);
+Flight::route('POST /clients/@id:[0-9]+/supprimer', [$customers, 'destroy']);
+
+// Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)
+Flight::map('notFound', function () {
+    App\Support\View::render('errors/404', ['title' => 'Introuvable'], 404);
 });
 
 // Déconnexion
 Flight::route('GET /logout', [$auth, 'logout']);
-
-// Test de la base de données
-Flight::route('GET /test-db', function () {
-    $customers = Flight::db()
-        ->query('SELECT * FROM customers')
-        ->fetchAll();
-
-    Flight::json($customers);
-});

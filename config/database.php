@@ -1,4 +1,3 @@
-
 <?php
 
 $dbPath = dirname(__DIR__) . '/database/pia_studio.sqlite';
