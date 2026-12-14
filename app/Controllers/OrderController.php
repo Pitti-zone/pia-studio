@@ -39,6 +39,8 @@ class OrderController
             'title' => 'Commande ' . $order['order_number'],
             'order' => $order,
             'lines' => $this->orders()->lines((int) $order['id']),
+            'editable' => $order['status'] === 'draft',
+            'products' => $this->orders()->products(),
         ]);
     }
 
@@ -162,5 +164,97 @@ class OrderController
         }
 
         return $errors;
+    }
+
+        // POST /commandes/@id/lignes : ajoute une ligne
+    public function addLine(string $id): void
+    {
+        Auth::requireLogin();
+        Csrf::check();
+        $order = $this->findDraftOrFail((int) $id);
+
+        $productId = trim((string) ($_POST['product_id'] ?? ''));
+        $quantity = $this->quantityFromPost();
+
+        if (!ctype_digit($productId) || $this->orders()->findProduct((int) $productId) === null) {
+            Flash::set('error', 'Choisissez un produit dans la liste.');
+        } elseif ($quantity === null) {
+            Flash::set('error', 'La quantité doit être un nombre entier entre 1 et 10 000.');
+        } else {
+            $this->orders()->addProductLine((int) $order['id'], (int) $productId, $quantity);
+            Flash::set('success', 'Ligne ajoutée, total recalculé.');
+        }
+
+        Flight::redirect('/commandes/' . $order['id']);
+    }
+
+    // POST /commandes/@id/lignes/@line/modifier : change la quantité
+    public function updateLine(string $id, string $line): void
+    {
+        Auth::requireLogin();
+        Csrf::check();
+        $order = $this->findDraftOrFail((int) $id);
+        $this->requireLine((int) $order['id'], (int) $line);
+
+        $quantity = $this->quantityFromPost();
+        if ($quantity === null) {
+            Flash::set('error', 'La quantité doit être un nombre entier entre 1 et 10 000.');
+        } else {
+            $this->orders()->updateLineQuantity((int) $order['id'], (int) $line, $quantity);
+            Flash::set('success', 'Quantité modifiée, total recalculé.');
+        }
+
+        Flight::redirect('/commandes/' . $order['id']);
+    }
+
+    // POST /commandes/@id/lignes/@line/supprimer : retire une ligne
+    public function deleteLine(string $id, string $line): void
+    {
+        Auth::requireLogin();
+        Csrf::check();
+        $order = $this->findDraftOrFail((int) $id);
+        $this->requireLine((int) $order['id'], (int) $line);
+
+        if (count($this->orders()->lines((int) $order['id'])) <= 1) {
+            Flash::set('error', 'Une commande doit garder au moins une ligne.');
+        } else {
+            $this->orders()->deleteLine((int) $order['id'], (int) $line);
+            Flash::set('success', 'Ligne retirée, total recalculé.');
+        }
+
+        Flight::redirect('/commandes/' . $order['id']);
+    }
+
+    // Seules les commandes en brouillon peuvent changer de lignes
+    private function findDraftOrFail(int $id): array
+    {
+        $order = $this->findOr404($id);
+
+        if ($order['status'] !== 'draft') {
+            Flash::set('error', 'Seule une commande en brouillon peut être modifiée.');
+            Flight::redirect('/commandes/' . $order['id']);
+            exit;
+        }
+
+        return $order;
+    }
+
+    // 404 si la ligne n'appartient pas à la commande
+    private function requireLine(int $orderId, int $lineId): void
+    {
+        if (!$this->orders()->lineBelongsTo($orderId, $lineId)) {
+            View::render('errors/404', ['title' => 'Introuvable', 'message' => 'Cette ligne n’existe pas.'], 404);
+            exit;
+        }
+    }
+
+    // Quantité envoyée par le formulaire, ou null si invalide
+    private function quantityFromPost(): ?int
+    {
+        $quantity = trim((string) ($_POST['quantity'] ?? ''));
+        if (!ctype_digit($quantity) || (int) $quantity < 1 || (int) $quantity > 10000) {
+            return null;
+        }
+        return (int) $quantity;
     }
 }

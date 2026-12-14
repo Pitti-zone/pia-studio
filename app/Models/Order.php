@@ -149,4 +149,45 @@ class Order
         );
         $stmt->execute(['id' => $orderId]);
     }
+
+        // Ajoute une ligne à une commande existante, puis recalcule le total
+    public function addProductLine(int $orderId, int $productId, int $quantity): void
+    {
+        $this->db->beginTransaction();
+        $this->addLine($orderId, $productId, $quantity);
+        $this->recalculateTotal($orderId);
+        $this->db->commit();
+    }
+
+    // Change la quantité d'une ligne (le prix copié ne change pas), puis recalcule le total
+    public function updateLineQuantity(int $orderId, int $lineId, int $quantity): void
+    {
+        $this->db->beginTransaction();
+        $stmt = $this->db->prepare(
+            'UPDATE order_lines
+             SET quantity = :quantity, subtotal = :quantity * unit_price
+             WHERE id = :line AND order_id = :order'
+        );
+        $stmt->execute(['quantity' => $quantity, 'line' => $lineId, 'order' => $orderId]);
+        $this->recalculateTotal($orderId);
+        $this->db->commit();
+    }
+
+    // Retire une ligne, puis recalcule le total
+    public function deleteLine(int $orderId, int $lineId): void
+    {
+        $this->db->beginTransaction();
+        $stmt = $this->db->prepare('DELETE FROM order_lines WHERE id = ? AND order_id = ?');
+        $stmt->execute([$lineId, $orderId]);
+        $this->recalculateTotal($orderId);
+        $this->db->commit();
+    }
+
+    // Vrai si la ligne appartient bien à cette commande
+    public function lineBelongsTo(int $orderId, int $lineId): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM order_lines WHERE id = ? AND order_id = ?');
+        $stmt->execute([$lineId, $orderId]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
 }
