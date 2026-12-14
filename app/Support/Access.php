@@ -28,6 +28,9 @@ class Access
         // Clients : voir, créer, modifier = tous les connectés
         ['GET',  '#^/clients(/.*)?$#',            self::ALL],
         ['POST', '#^/clients(/.*)?$#',            self::ALL],
+
+                // Produits : lecture pour tous les connectés
+        ['GET',  '#^/produits(/.*)?$#',           self::ALL],
     ];
 
     // Appelé avant chaque requête

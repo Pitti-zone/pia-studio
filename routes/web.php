@@ -2,12 +2,14 @@
 
 use App\Controllers\AuthController;
 use App\Controllers\CustomerController;
+use App\Controllers\ProductController;
 use App\Support\Auth;
 use App\Support\View;
 use App\Support\Access;
 
 $auth = new AuthController();
 $customers = new CustomerController();
+$products = new ProductController();
 
 
 // Contrôle des droits avant chaque route
@@ -48,6 +50,9 @@ Flight::route('POST /clients/@id:[0-9]+/modifier', [$customers, 'update']);
 
 Flight::route('GET /clients/@id:[0-9]+/supprimer', [$customers, 'confirmDelete']);
 Flight::route('POST /clients/@id:[0-9]+/supprimer', [$customers, 'destroy']);
+
+// Produits
+Flight::route('GET /produits', [$products, 'index']);
 
 // Page 404 pour toute adresse inconnue (ex. /clients/abc ou /nimporte)
 Flight::map('notFound', function () {
