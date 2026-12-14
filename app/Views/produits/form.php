@@ -5,61 +5,121 @@ use App\Support\View;
 $isEdit = isset($product['id']);
 $cancelUrl = $isEdit ? '/produits/' . (int) $product['id'] : '/produits';
 
-// Affiche l'erreur d'un champ s'il y en a une
-$error = fn (string $field): string => isset($errors[$field])
-    ? '<p style="color:#b42318">' . View::e($errors[$field]) . '</p>'
-    : '';
+// Classe et message d'erreur d'un champ
+$invalid = fn (string $f): string => isset($errors[$f]) ? ' is-invalid' : '';
+$error = fn (string $f): string => '<p class="field__error"><svg class="icon"><use href="#i-alert"/></svg><span class="field__error-text">'
+    . View::e($errors[$f] ?? '') . '</span></p>';
 ?>
-<p><a href="<?= View::e($cancelUrl) ?>">« Retour</a></p>
-
-<h1><?= $isEdit ? 'Modifier le produit' : 'Nouveau produit' ?></h1>
+<section class="page-header reveal">
+  <div>
+    <a href="<?= View::e($cancelUrl) ?>" class="page-header__back glow"><svg class="icon"><use href="#i-arrow-left"/></svg> Retour</a>
+    <h1 class="page-header__title"><?= $isEdit ? 'Modifier <span>le produit</span>' : 'Nouveau <span>produit</span>' ?></h1>
+  </div>
+</section>
 
 <?php if ($errors): ?>
-    <p style="color:#b42318">Le formulaire contient des erreurs, vérifiez les champs.</p>
+  <p class="alert alert--error" role="alert"><svg class="icon"><use href="#i-alert"/></svg> Le formulaire contient des erreurs, vérifiez les champs.</p>
 <?php endif; ?>
 
-<form method="POST" action="<?= View::e($action) ?>" novalidate>
-    <?= Csrf::field() ?>
+<form class="client-form client-form--single" method="POST" action="<?= View::e($action) ?>" novalidate>
+  <?= Csrf::field() ?>
 
-    <label for="name">Nom *</label>
-    <input type="text" id="name" name="name" maxlength="150" value="<?= View::e($product['name']) ?>">
-    <?= $error('name') ?>
+  <div class="client-form__main">
+    <section class="panel form-section glow glow--soft reveal" style="--d:.06s">
+      <header class="form-section__head">
+        <span class="form-section__num">01</span>
+        <div><h2>Identité</h2><p>Ce que le studio vend.</p></div>
+      </header>
 
-    <label for="category_id">Catégorie *</label>
-    <select id="category_id" name="category_id">
-        <option value="">— Choisir —</option>
-        <?php foreach ($categories as $c): ?>
-            <option value="<?= (int) $c['id'] ?>" <?= (string) $c['id'] === (string) $product['category_id'] ? 'selected' : '' ?>>
-                <?= View::e($c['name']) ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
-    <?= $error('category_id') ?>
+      <div class="segmented" role="radiogroup" aria-label="Type">
+        <label class="segmented__item glow">
+          <input type="radio" name="type" value="service" <?= $product['type'] === 'service' ? 'checked' : '' ?>>
+          <span><svg class="icon"><use href="#i-pen"/></svg> Service</span>
+        </label>
+        <label class="segmented__item glow">
+          <input type="radio" name="type" value="product" <?= $product['type'] === 'product' ? 'checked' : '' ?>>
+          <span><svg class="icon"><use href="#i-briefcase"/></svg> Produit</span>
+        </label>
+      </div>
+      <?php if (isset($errors['type'])): ?><div class="field is-invalid"><?= $error('type') ?></div><?php endif; ?>
 
-    <label for="type">Type *</label>
-    <select id="type" name="type">
-        <option value="service" <?= $product['type'] === 'service' ? 'selected' : '' ?>>Service</option>
-        <option value="product" <?= $product['type'] === 'product' ? 'selected' : '' ?>>Produit</option>
-    </select>
-    <?= $error('type') ?>
+      <div class="grid-2">
+        <div class="field<?= $invalid('name') ?>">
+          <label class="field__label" for="name">Nom <em>*</em></label>
+          <div class="field__control glow">
+            <svg class="icon field__icon"><use href="#i-spark"/></svg>
+            <input class="field__input field__input--soft" type="text" id="name" name="name" maxlength="150" value="<?= View::e($product['name']) ?>">
+          </div>
+          <?= $error('name') ?>
+        </div>
 
-    <label for="price">Prix (Ar) *</label>
-    <input type="number" id="price" name="price" min="0" step="1" value="<?= View::e((string) $product['price']) ?>">
-    <?= $error('price') ?>
+        <div class="field<?= $invalid('category_id') ?>">
+          <label class="field__label" for="category_id">Catégorie <em>*</em></label>
+          <div class="field__control glow">
+            <svg class="icon field__icon"><use href="#i-folder"/></svg>
+            <select class="field__input field__input--soft field__select" id="category_id" name="category_id">
+              <option value="">Choisir…</option>
+              <?php foreach ($categories as $c): ?>
+              <option value="<?= (int) $c['id'] ?>" <?= (string) $c['id'] === (string) $product['category_id'] ? 'selected' : '' ?>><?= View::e($c['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <?= $error('category_id') ?>
+        </div>
+      </div>
+    </section>
 
-    <label for="stock">Stock (ignoré pour un service)</label>
-    <input type="number" id="stock" name="stock" min="0" step="1" value="<?= View::e((string) $product['stock']) ?>">
-    <?= $error('stock') ?>
+    <section class="panel form-section glow glow--soft reveal" style="--d:.12s">
+      <header class="form-section__head">
+        <span class="form-section__num">02</span>
+        <div><h2>Prix et stock</h2><p>Le stock ne concerne que les produits.</p></div>
+      </header>
 
-    <label for="description">Description</label>
-    <textarea id="description" name="description" rows="4"><?= View::e($product['description']) ?></textarea>
-    <?= $error('description') ?>
+      <div class="grid-2">
+        <div class="field<?= $invalid('price') ?>">
+          <label class="field__label" for="price">Prix <em>*</em> <small>en Ariary</small></label>
+          <div class="field__control glow">
+            <svg class="icon field__icon"><use href="#i-receipt"/></svg>
+            <input class="field__input field__input--soft" type="number" id="price" name="price" min="0" step="1" inputmode="numeric" value="<?= View::e((string) $product['price']) ?>">
+          </div>
+          <?= $error('price') ?>
+        </div>
 
-    <label>
-        <input type="checkbox" name="is_active" value="1" <?= $product['is_active'] ? 'checked' : '' ?>>
-        Produit actif
-    </label>
+        <div class="field<?= $invalid('stock') ?>" data-stock-field>
+          <label class="field__label" for="stock">Stock</label>
+          <div class="field__control glow">
+            <svg class="icon field__icon"><use href="#i-grid"/></svg>
+            <input class="field__input field__input--soft" type="number" id="stock" name="stock" min="0" step="1" inputmode="numeric" value="<?= View::e((string) $product['stock']) ?>">
+          </div>
+          <?= $error('stock') ?>
+        </div>
 
-    <button type="submit"><?= $isEdit ? 'Enregistrer' : 'Créer le produit' ?></button>
-    <a href="<?= View::e($cancelUrl) ?>">Annuler</a>
+        <div class="field field--full<?= $invalid('description') ?>">
+          <label class="field__label" for="description">Description</label>
+          <textarea class="field__input field__input--soft field__textarea" id="description" name="description" rows="4"><?= View::e($product['description']) ?></textarea>
+          <?= $error('description') ?>
+        </div>
+
+        <label class="checkbox field--full">
+          <input type="checkbox" name="is_active" value="1" <?= $product['is_active'] ? 'checked' : '' ?>>
+          <span class="checkbox__box"><svg class="icon"><use href="#i-check"/></svg></span>
+          Produit actif (proposé dans les commandes)
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <div class="form-actions">
+    <p class="form-actions__hint"><em>*</em> Champs obligatoires</p>
+    <div class="form-actions__buttons">
+      <a class="btn-ghost glow" href="<?= View::e($cancelUrl) ?>">Annuler</a>
+      <button class="btn-primary btn-primary--auto glow" type="submit">
+        <span class="btn-primary__label"><?= $isEdit ? 'Enregistrer' : 'Créer le produit' ?></span>
+        <span class="btn-primary__icon">
+          <svg class="icon btn-primary__arrow"><use href="#i-arrow"/></svg>
+          <span class="btn-primary__spinner"></span>
+        </span>
+      </button>
+    </div>
+  </div>
 </form>
