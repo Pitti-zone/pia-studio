@@ -27,10 +27,10 @@ class Order
     public const ACTIONS = [
         'validated' => 'Valider la commande',
         'delivered' => 'Marquer comme livrée',
-        
+    ];
+
     // Statuts depuis lesquels le gestionnaire peut annuler
     public const CANCELLABLE = ['draft', 'validated'];
-    ];
 
 
     public function __construct(private PDO $db) {}

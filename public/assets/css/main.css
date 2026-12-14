@@ -19,6 +19,12 @@ a.client-cell{color:inherit;text-decoration:none}
 .grid-2{align-items:start}
 
 
+/* ===== Tracker visible seulement au survol ===== */
+.cursor__dot{display:none}
+.cursor .cursor__ring{opacity:0}
+.cursor.is-visible.is-hover .cursor__ring{opacity:1}
+
+
 /* ===== Produits et commandes ===== */
 .badge--draft{color:#6f6882;background:rgba(111,104,130,.12)}
 .badge--validated{color:#6a1fe6;background:rgba(123,47,247,.1)}
@@ -40,3 +46,11 @@ a.client-cell{color:inherit;text-decoration:none}
 .order-layout{display:grid;gap:1.25rem}
 @media (min-width:1024px){.order-layout{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
 .client-form:has(input[name="type"][value="service"]:checked) [data-stock-field]{display:none}
+
+
+/* ===== Commande : lignes modifiables ===== */
+.qty-form{display:inline-flex;align-items:center;gap:.35rem;margin:0}
+.qty-form .field__input{width:5.5rem;height:2.4rem;padding:0 .75rem;text-align:right}
+.add-line{display:grid;gap:1rem;align-items:end}
+@media (min-width:768px){.add-line{grid-template-columns:minmax(0,1fr) 9rem auto}}
+.page-header__actions form{margin:0}

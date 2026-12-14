@@ -7,3 +7,7 @@
   <div class="bg__grain"></div>
 </div>
 
+<div class="cursor" id="cursor" aria-hidden="true">
+  <span class="cursor__ring"></span>
+  <span class="cursor__dot"></span>
+</div>
