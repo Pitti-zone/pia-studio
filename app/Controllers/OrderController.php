@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\Order;
 use App\Support\Auth;
+use App\Support\BackUrl;
 use App\Support\Csrf;
 use App\Support\Flash;
 use App\Support\View;
@@ -57,6 +58,10 @@ class OrderController
             $page = $pages;
             $result = $this->orders()->paginate($filters, $sort, $direction, $page, self::PER_PAGE);
         }
+
+        BackUrl::remember('/commandes');   // dans OrderController
+        BackUrl::remember('/produits');    // dans ProductController
+        BackUrl::remember('/clients');     // dans CustomerController
 
         View::render('commandes/index', [
             'title' => 'Commandes',

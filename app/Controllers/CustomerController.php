@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\Customer;
 use App\Support\Auth;
+use App\Support\BackUrl;
 use App\Support\View;
 use Flight;
 use App\Support\Csrf;
@@ -36,6 +37,11 @@ class CustomerController
             $page = $pages;
             $result = $this->customers()->paginate($search, $sort, $direction, $page, self::PER_PAGE);
         }
+
+
+        BackUrl::remember('/commandes');   // dans OrderController
+        BackUrl::remember('/produits');    // dans ProductController
+        BackUrl::remember('/clients');     // dans CustomerController
 
         View::render('clients/index', [
             'title' => 'Clients',

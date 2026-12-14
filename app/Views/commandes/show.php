@@ -6,7 +6,7 @@ use App\Support\View;
 $money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
 $date = fn ($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
 ?>
-<p><a href="/commandes">« Retour à la liste</a></p>
+<p><a href="<?= View::e(\App\Support\BackUrl::get('/commandes')) ?>">« Retour à la liste</a></p>
 
 <h1>Commande <?= View::e($order['order_number']) ?></h1>
 
