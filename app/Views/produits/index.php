@@ -1,30 +1,64 @@
-<?php use App\Support\View; ?>
-<h1>Produits (<?= count($products) ?>)</h1>
-<?php if ($canWrite): ?><a href="/produits/nouveau">+ Nouveau produit</a><?php endif; ?>
+<?php
+use App\Support\View;
 
-<?php if (!$products): ?>
-    <p>Aucun produit pour le moment.</p>
-<?php else: ?>
-    <table>
+$money = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
+?>
+<section class="page-header reveal">
+  <div>
+    <p class="page-header__eyebrow"><svg class="icon"><use href="#i-briefcase"/></svg> Catalogue</p>
+    <h1 class="page-header__title">Produits <span><?= count($products) ?></span></h1>
+    <p class="page-header__text">Les services et produits proposés par le studio.</p>
+  </div>
+  <?php if ($canWrite): ?>
+  <div class="page-header__actions">
+    <a class="btn-primary btn-primary--auto glow" href="/produits/nouveau">
+      <span>Nouveau produit</span>
+      <span class="btn-primary__icon"><svg class="icon"><use href="#i-plus"/></svg></span>
+    </a>
+  </div>
+  <?php endif; ?>
+</section>
+
+<section class="panel reveal" style="--d:.08s">
+  <?php if (!$products): ?>
+    <div class="empty">
+      <span class="empty__icon"><svg class="icon"><use href="#i-briefcase"/></svg></span>
+      <strong>Aucun produit pour le moment.</strong>
+      <?php if ($canWrite): ?><p><a class="link" href="/produits/nouveau">Créer le premier produit</a></p><?php endif; ?>
+    </div>
+  <?php else: ?>
+    <div class="table-wrap">
+      <table class="table">
         <thead>
-            <tr>
-                <th>Nom</th>
-                <th>Catégorie</th>
-                <th>Type</th>
-                <th>Prix</th>
-                <th>Stock</th>
-            </tr>
+          <tr>
+            <th>Nom</th>
+            <th>Catégorie</th>
+            <th>Type</th>
+            <th class="table__num">Prix</th>
+            <th class="table__num">Stock</th>
+            <th>Statut</th>
+          </tr>
         </thead>
         <tbody>
-            <?php foreach ($products as $p): ?>
-                <tr>
-                    <td><a href="/produits/<?= (int) $p['id'] ?>"><?= View::e($p['name']) ?></a></td>
-                    <td><?= View::e($p['category_name']) ?></td>
-                    <td><?= $p['type'] === 'service' ? 'Service' : 'Produit' ?></td>
-                    <td><?= number_format((int) $p['price'], 0, ',', ' ') ?> Ar</td>
-                    <td><?= $p['type'] === 'service' ? '—' : (int) $p['stock'] ?></td>
-                </tr>
-            <?php endforeach; ?>
+          <?php foreach ($products as $p): ?>
+          <tr class="glow">
+            <td class="table__main">
+              <a class="client-cell" href="/produits/<?= (int) $p['id'] ?>">
+                <span class="avatar avatar--<?= $p['type'] === 'service' ? 'violet' : 'orange' ?>">
+                  <svg class="icon"><use href="#i-<?= $p['type'] === 'service' ? 'pen' : 'briefcase' ?>"/></svg>
+                </span>
+                <div><strong><?= View::e($p['name']) ?></strong></div>
+              </a>
+            </td>
+            <td data-label="Catégorie"><?= View::e($p['category_name']) ?></td>
+            <td data-label="Type"><span class="badge badge--<?= $p['type'] === 'service' ? 'service' : 'product' ?>"><?= $p['type'] === 'service' ? 'Service' : 'Produit' ?></span></td>
+            <td data-label="Prix" class="table__num money"><?= $money($p['price']) ?></td>
+            <td data-label="Stock" class="table__num"><?= $p['type'] === 'service' ? '—' : (int) $p['stock'] ?></td>
+            <td data-label="Statut"><span class="badge badge--<?= $p['is_active'] ? 'actif' : 'inactive' ?>"><?= $p['is_active'] ? 'Actif' : 'Inactif' ?></span></td>
+          </tr>
+          <?php endforeach; ?>
         </tbody>
-    </table>
-<?php endif; ?>
+      </table>
+    </div>
+  <?php endif; ?>
+</section>
