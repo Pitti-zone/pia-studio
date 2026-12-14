@@ -7,6 +7,7 @@ use App\Support\Auth;
 use App\Support\BackUrl;
 use App\Support\Csrf;
 use App\Support\Flash;
+use App\Support\FormToken;
 use App\Support\View;
 use Flight;
 
@@ -34,7 +35,10 @@ class OrderController
 
         // Paramètres lus dans l'adresse : ?q=...&sort=...&dir=...&page=...
         $search = trim((string) ($_GET['q'] ?? ''));
-        $status = array_key_exists($_GET['status'] ?? '', Order::STATUSES) ? $_GET['status'] : '';
+        $status = $_GET['status'] ?? '';
+        if ($status !== Order::PENDING && !array_key_exists($status, Order::STATUSES)) {
+            $status = '';
+        }
         $from = $this->dateFromGet('from');
         $to = $this->dateFromGet('to');
         $sort = array_key_exists($_GET['sort'] ?? '', Order::SORTABLE) ? $_GET['sort'] : 'date';
@@ -59,14 +63,15 @@ class OrderController
             $result = $this->orders()->paginate($filters, $sort, $direction, $page, self::PER_PAGE);
         }
 
-        BackUrl::remember('/commandes');   // dans OrderController
-        BackUrl::remember('/produits');    // dans ProductController
-        BackUrl::remember('/clients');     // dans CustomerController
+        // Retient l'adresse de la liste pour le lien « Retour à la liste »
+        BackUrl::remember('/commandes');
 
         View::render('commandes/index', [
             'title' => 'Commandes',
             'orders' => $result['items'],
             'total' => $result['total'],
+            // Chiffres clés sur toutes les commandes filtrées (mêmes que le tableau de bord)
+            'stats' => $this->orders()->stats($filters),
             'search' => $search,
             'status' => $status,
             'from' => $from,
@@ -90,6 +95,7 @@ class OrderController
             'lines' => $this->orders()->lines((int) $order['id']),
             'editable' => $order['status'] === 'draft',
             'nextStatuses' => Order::TRANSITIONS[$order['status']] ?? [],
+            'canDelete' => Auth::hasRole(...self::MANAGER_ROLES),
             'canCancel' => Auth::hasRole(...self::MANAGER_ROLES)
             && in_array($order['status'], Order::CANCELLABLE, true),
             'products' => $this->orders()->products(),
@@ -140,6 +146,14 @@ class OrderController
     {
         $user = Auth::requireLogin();
         Csrf::check();
+
+        
+        // Double envoi : ce formulaire a déjà été traité
+        if (!FormToken::consume()) {
+            Flash::set('error', 'Ce formulaire a déjà été envoyé.');
+            Flight::redirect('/commandes');
+            return;
+        }
 
         $data = $this->input();
         $errors = $this->validate($data);
@@ -372,5 +386,29 @@ class OrderController
         $date = \DateTime::createFromFormat('!Y-m-d', $value);
 
         return ($date && $date->format('Y-m-d') === $value) ? $value : '';
+    }
+
+        // GET /commandes/@id/supprimer : page de confirmation (gestionnaire)
+    public function confirmDelete(string $id): void
+    {
+        Auth::requireRole(...self::MANAGER_ROLES);
+        $order = $this->findOr404((int) $id);
+
+        View::render('commandes/delete', [
+            'title' => 'Supprimer ' . $order['order_number'],
+            'order' => $order,
+        ]);
+    }
+
+    // POST /commandes/@id/supprimer : suppression logique (gestionnaire)
+    public function destroy(string $id): void
+    {
+        Auth::requireRole(...self::MANAGER_ROLES);
+        Csrf::check();
+        $order = $this->findOr404((int) $id);
+
+        $this->orders()->softDelete((int) $order['id']);
+        Flash::set('success', 'Commande ' . $order['order_number'] . ' supprimée.');
+        Flight::redirect('/commandes');
     }
 }
