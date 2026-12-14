@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\PasswordReset;
+use App\Support\Audit;
 use App\Support\Csrf;
 use App\Support\Flash;
 use App\Support\Mailer;
@@ -54,6 +55,10 @@ class PasswordController
 
         $user = $resets->findUser($email);
         $token = $resets->create($email, $ip, $user);
+
+        
+        // Journal : on note l'adresse demandée (jamais le jeton)
+        Audit::log('password.reset_request', 'user', $user['id'] ?? null, ['email' => $email, 'compte_existant' => $user ? 'oui' : 'non']);
 
         if ($token !== null) {
             $link = Mailer::baseUrl() . '/reinitialiser/' . $token;
@@ -117,6 +122,8 @@ class PasswordController
         }
 
         $resets->resetPassword($reset, $password);
+
+                Audit::log('password.reset_done', 'user', (int) $reset['user_id'], [], (int) $reset['user_id']);
 
         Flash::set('success', 'Mot de passe modifié. Vous pouvez vous connecter.');
         Flight::redirect('/login');

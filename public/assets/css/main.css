@@ -99,3 +99,8 @@ a.chip{text-decoration:none}
   .filters__search,.date-range{flex:1 1 100%}
   .date-range input{flex:1 1 0;width:0}
 }
+
+
+/* ===== Journal ===== */
+@media (max-width:767.98px){.filters .select{flex:1 1 100%}.filters .select select{min-width:0;width:100%}}
+.journal__details{color:#6f6882;font-size:.85rem;overflow-wrap:anywhere}
