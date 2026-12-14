@@ -91,6 +91,7 @@ class OrderController
             'lines' => $this->orders()->lines((int) $order['id']),
             'editable' => $order['status'] === 'draft',
             'nextStatuses' => Order::TRANSITIONS[$order['status']] ?? [],
+            'canDelete' => Auth::hasRole(...self::MANAGER_ROLES),
             'canCancel' => Auth::hasRole(...self::MANAGER_ROLES)
             && in_array($order['status'], Order::CANCELLABLE, true),
             'products' => $this->orders()->products(),
@@ -381,5 +382,29 @@ class OrderController
         $date = \DateTime::createFromFormat('!Y-m-d', $value);
 
         return ($date && $date->format('Y-m-d') === $value) ? $value : '';
+    }
+
+        // GET /commandes/@id/supprimer : page de confirmation (gestionnaire)
+    public function confirmDelete(string $id): void
+    {
+        Auth::requireRole(...self::MANAGER_ROLES);
+        $order = $this->findOr404((int) $id);
+
+        View::render('commandes/delete', [
+            'title' => 'Supprimer ' . $order['order_number'],
+            'order' => $order,
+        ]);
+    }
+
+    // POST /commandes/@id/supprimer : suppression logique (gestionnaire)
+    public function destroy(string $id): void
+    {
+        Auth::requireRole(...self::MANAGER_ROLES);
+        Csrf::check();
+        $order = $this->findOr404((int) $id);
+
+        $this->orders()->softDelete((int) $order['id']);
+        Flash::set('success', 'Commande ' . $order['order_number'] . ' supprimée.');
+        Flight::redirect('/commandes');
     }
 }

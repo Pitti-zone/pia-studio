@@ -286,4 +286,14 @@ class Order
         $stmt->execute([$to, $id, $from]);
         return $stmt->rowCount() === 1;
     }
+
+        // Suppression logique : on remplit deleted_at au lieu d'effacer la ligne
+    public function softDelete(int $id): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE orders SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND deleted_at IS NULL'
+        );
+        $stmt->execute([$id]);
+    }
 }

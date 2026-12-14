@@ -27,6 +27,8 @@ class Access
 
         // Commandes : annuler = gestionnaire et administrateur
         ['POST', '#^/commandes/\d+/annuler$#',   self::MANAGERS],
+        ['GET',  '#^/commandes/\d+/supprimer$#', self::MANAGERS],
+        ['POST', '#^/commandes/\d+/supprimer$#', self::MANAGERS],
 
         // Clients : voir, créer, modifier = tous les connectés
         ['GET',  '#^/clients(/.*)?$#',            self::ALL],
@@ -36,6 +38,7 @@ class Access
                 // Produits : créer et modifier = gestionnaire et administrateur
         ['GET',  '#^/produits/nouveau$#',         self::MANAGERS],
         ['GET',  '#^/produits/\d+/modifier$#',    self::MANAGERS],
+        ['GET',  '#^/produits/\d+/supprimer$#',   self::MANAGERS],
         ['POST', '#^/produits(/.*)?$#',           self::MANAGERS],
 
         // Produits : lecture pour tous les connectés

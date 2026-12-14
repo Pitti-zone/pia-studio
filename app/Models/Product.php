@@ -76,4 +76,13 @@ class Product
         );
         $stmt->execute($data + ['id' => $id]);
     }
+        // Suppression logique : on remplit deleted_at au lieu d'effacer la ligne
+    public function softDelete(int $id): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE products SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND deleted_at IS NULL'
+        );
+        $stmt->execute([$id]);
+    }
 }

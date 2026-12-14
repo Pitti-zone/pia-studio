@@ -219,4 +219,28 @@ class ProductController
             'type' => 'service', 'price' => '', 'stock' => '0', 'is_active' => 1,
         ];
     }
+
+        // GET /produits/@id/supprimer : page de confirmation
+    public function confirmDelete(string $id): void
+    {
+        Auth::requireRole(...self::WRITE_ROLES);
+        $product = $this->findOr404((int) $id);
+
+        View::render('produits/delete', [
+            'title' => 'Supprimer ' . $product['name'],
+            'product' => $product,
+        ]);
+    }
+
+    // POST /produits/@id/supprimer : suppression logique
+    public function destroy(string $id): void
+    {
+        Auth::requireRole(...self::WRITE_ROLES);
+        Csrf::check();
+        $product = $this->findOr404((int) $id);
+
+        $this->products()->softDelete((int) $product['id']);
+        Flash::set('success', 'Produit « ' . $product['name'] . ' » supprimé.');
+        Flight::redirect('/produits');
+    }
 }
