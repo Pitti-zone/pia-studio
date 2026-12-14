@@ -23,6 +23,14 @@ $date = fn ($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
     <dd><?= $order['notes'] ? nl2br(View::e($order['notes'])) : '—' ?></dd>
 </dl>
 
+<?php foreach ($nextStatuses as $next): ?>
+    <form method="POST" action="/commandes/<?= (int) $order['id'] ?>/statut">
+        <?= Csrf::field() ?>
+        <input type="hidden" name="status" value="<?= View::e($next) ?>">
+        <button type="submit"><?= View::e(Order::ACTIONS[$next]) ?></button>
+    </form>
+<?php endforeach; ?>
+
 <h2>Lignes</h2>
 <?php if ($editable): ?>
     <p>Commande en brouillon : vous pouvez modifier les lignes, le total est recalculé à chaque changement.</p>

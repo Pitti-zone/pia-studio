@@ -12,7 +12,23 @@ class Order
         'validated' => 'Validée',
         'delivered' => 'Livrée',
         'cancelled' => 'Annulée',
+
     ];
+    // Changements de statut autorisés : statut actuel => statuts suivants possibles
+    // (l'annulation est gérée à part, réservée au gestionnaire)
+    public const TRANSITIONS = [
+        'draft' => ['validated'],
+        'validated' => ['delivered'],
+        'delivered' => [],
+        'cancelled' => [],
+    ];
+
+    // Texte du bouton pour passer à ce statut
+    public const ACTIONS = [
+        'validated' => 'Valider la commande',
+        'delivered' => 'Marquer comme livrée',
+    ];
+
 
     public function __construct(private PDO $db) {}
 
@@ -189,5 +205,17 @@ class Order
         $stmt = $this->db->prepare('SELECT COUNT(*) FROM order_lines WHERE id = ? AND order_id = ?');
         $stmt->execute([$lineId, $orderId]);
         return (int) $stmt->fetchColumn() > 0;
+    }
+
+        // Change le statut seulement si la commande est toujours dans le statut attendu.
+    // Renvoie false si quelqu'un l'a changé entre-temps.
+    public function changeStatus(int $id, string $from, string $to): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND status = ?'
+        );
+        $stmt->execute([$to, $id, $from]);
+        return $stmt->rowCount() === 1;
     }
 }

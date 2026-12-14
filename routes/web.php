@@ -69,6 +69,7 @@ Flight::route('GET /commandes', [$orders, 'index']);
 Flight::route('GET /commandes/nouveau', [$orders, 'create']);
 Flight::route('POST /commandes', [$orders, 'store']);
 Flight::route('GET /commandes/@id:[0-9]+', [$orders, 'show']);
+Flight::route('POST /commandes/@id:[0-9]+/statut', [$orders, 'changeStatus']);
 Flight::route('POST /commandes/@id:[0-9]+/lignes', [$orders, 'addLine']);
 Flight::route('POST /commandes/@id:[0-9]+/lignes/@line:[0-9]+/modifier', [$orders, 'updateLine']);
 Flight::route('POST /commandes/@id:[0-9]+/lignes/@line:[0-9]+/supprimer', [$orders, 'deleteLine']);

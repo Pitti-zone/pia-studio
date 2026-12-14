@@ -40,6 +40,7 @@ class OrderController
             'order' => $order,
             'lines' => $this->orders()->lines((int) $order['id']),
             'editable' => $order['status'] === 'draft',
+            'nextStatuses' => Order::TRANSITIONS[$order['status']] ?? [],
             'products' => $this->orders()->products(),
         ]);
     }
@@ -256,5 +257,26 @@ class OrderController
             return null;
         }
         return (int) $quantity;
+    }
+
+        // POST /commandes/@id/statut : passe la commande au statut suivant
+    public function changeStatus(string $id): void
+    {
+        Auth::requireLogin();
+        Csrf::check();
+        $order = $this->findOr404((int) $id);
+
+        $to = (string) ($_POST['status'] ?? '');
+        $allowed = Order::TRANSITIONS[$order['status']] ?? [];
+
+        if (!in_array($to, $allowed, true)) {
+            Flash::set('error', 'Ce changement de statut n’est pas autorisé.');
+        } elseif (!$this->orders()->changeStatus((int) $order['id'], $order['status'], $to)) {
+            Flash::set('error', 'La commande a été modifiée entre-temps, réessayez.');
+        } else {
+            Flash::set('success', 'Commande passée au statut « ' . Order::STATUSES[$to] . ' ».');
+        }
+
+        Flight::redirect('/commandes/' . $order['id']);
     }
 }

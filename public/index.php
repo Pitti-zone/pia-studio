@@ -1,6 +1,7 @@
 <?php
 
 require dirname(__DIR__) . '/vendor/autoload.php';
+Flight::set('flight.log_errors', true);
 
 session_start();
 
