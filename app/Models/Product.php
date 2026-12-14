@@ -19,4 +19,17 @@ class Product
              ORDER BY c.name COLLATE NOCASE, p.name COLLATE NOCASE'
         )->fetchAll();
     }
+
+        // Un produit avec sa catégorie, ou null s'il n'existe pas
+    public function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT p.*, c.name AS category_name
+             FROM products p
+             JOIN categories c ON c.id = p.category_id
+             WHERE p.id = ?'
+        );
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
+    }
 }

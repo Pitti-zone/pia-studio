@@ -24,4 +24,32 @@ class ProductController
             'products' => $this->products()->all(),
         ]);
     }
+
+        // GET /produits/@id : fiche d'un produit
+    public function show(string $id): void
+    {
+        Auth::requireLogin();
+        $product = $this->findOr404((int) $id);
+
+        View::render('produits/show', [
+            'title' => $product['name'],
+            'product' => $product,
+        ]);
+    }
+
+    // Cherche le produit, ou affiche une page 404 s'il n'existe pas
+    private function findOr404(int $id): array
+    {
+        $product = $this->products()->find($id);
+
+        if ($product === null) {
+            View::render('errors/404', [
+                'title' => 'Introuvable',
+                'message' => 'Ce produit n’existe pas.',
+            ], 404);
+            exit;
+        }
+
+        return $product;
+    }
 }

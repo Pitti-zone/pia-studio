@@ -17,7 +17,7 @@
         <tbody>
             <?php foreach ($products as $p): ?>
                 <tr>
-                    <td><?= View::e($p['name']) ?></td>
+                    <td><a href="/produits/<?= (int) $p['id'] ?>"><?= View::e($p['name']) ?></a></td>
                     <td><?= View::e($p['category_name']) ?></td>
                     <td><?= $p['type'] === 'service' ? 'Service' : 'Produit' ?></td>
                     <td><?= number_format((int) $p['price'], 0, ',', ' ') ?> Ar</td>
