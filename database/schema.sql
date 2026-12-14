@@ -40,12 +40,13 @@ CREATE TABLE IF NOT EXISTS categories (
 -- 4. PRODUITS ET SERVICES
 CREATE TABLE IF NOT EXISTS products (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    category_id INTEGER,
+    category_id INTEGER NOT NULL,
     name TEXT NOT NULL,
     description TEXT,
     type TEXT NOT NULL DEFAULT 'service'
         CHECK (type IN ('product', 'service')),
-    price REAL NOT NULL DEFAULT 0 CHECK (price >= 0),
+    price INTEGER NOT NULL DEFAULT 0 CHECK (price >= 0),
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     is_active INTEGER NOT NULL DEFAULT 1
         CHECK (is_active IN (0, 1)),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -68,7 +69,7 @@ CREATE TABLE IF NOT EXISTS orders (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (customer_id) REFERENCES customers(id),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
 );
 
 -- 6. LIGNES DE COMMANDES
@@ -78,8 +79,8 @@ CREATE TABLE IF NOT EXISTS order_lines (
     product_id INTEGER,
     description TEXT NOT NULL,
     quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
-    unit_price REAL NOT NULL CHECK (unit_price >= 0),
-    subtotal REAL NOT NULL CHECK (subtotal >= 0),
+    unit_price INTEGER NOT NULL CHECK (unit_price >= 0),
+    subtotal INTEGER NOT NULL CHECK (subtotal >= 0),
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
 );

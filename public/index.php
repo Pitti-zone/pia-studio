@@ -12,7 +12,10 @@ Flight::register('db', 'PDO', [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
     ]
-]);
+], function (PDO $db) {
+    // SQLite n'applique les clés étrangères que si on l'active à chaque connexion
+    $db->exec('PRAGMA foreign_keys = ON');
+});
 
 require dirname(__DIR__) . '/routes/web.php';
 
