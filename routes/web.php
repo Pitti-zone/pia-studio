@@ -75,3 +75,17 @@ Flight::map('notFound', function () {
 
 // Déconnexion
 Flight::route('GET /logout', [$auth, 'logout']);
+
+
+// Page 500 pour toute erreur inattendue (exception PHP, erreur SQL…)
+Flight::map('error', function (Throwable $e) {
+    error_log((string) $e); // l'erreur complète reste dans la console du serveur
+
+    // En local (php -S), on affiche aussi le message pour pouvoir corriger
+    $isLocal = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+
+    App\Support\View::render('errors/500', [
+        'title' => 'Erreur serveur',
+        'detail' => $isLocal ? $e->getMessage() : null,
+    ], 500);
+});
